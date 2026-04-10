@@ -1,6 +1,6 @@
 // src/components/Bookmarks.jsx
 import React, { useState, useMemo, useCallback, useRef, useEffect } from "react";
-import "./Bookmarks.css";
+import "./BookMarks.css";
 
 const Bookmarks = () => {
   const [bookmarks, setBookmarks] = useState([
