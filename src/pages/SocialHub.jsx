@@ -1,6 +1,7 @@
 // src/pages/SocialHub.jsx
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import Navbar from "../components/NavBar";
 import "./SocialHub.css";
 
 const SocialHub = () => {
@@ -248,37 +249,8 @@ const SocialHub = () => {
   });
 
   const [conversations, setConversations] = useState(() => {
-    const defaultConversations = {
-      2: [
-        {
-          id: 1,
-          fromUserId: 2,
-          toUserId: 0,
-          text: "Hey! I love your ideas about AI tools!",
-          createdAt: "2024-01-14T10:00:00Z",
-          isOwn: false
-        },
-        {
-          id: 2,
-          fromUserId: 0,
-          toUserId: 2,
-          text: "Thanks Sarah! Your design work is inspiring!",
-          createdAt: "2024-01-14T10:05:00Z",
-          isOwn: true
-        }
-      ],
-      4: [
-        {
-          id: 3,
-          fromUserId: 4,
-          toUserId: 0,
-          text: "Would you like to collaborate on a project?",
-          createdAt: "2024-01-13T15:00:00Z",
-          isOwn: false
-        }
-      ]
-    };
-    return loadFromStorage('conversations', defaultConversations);
+    const stored = loadFromStorage('conversations', {});
+    return stored;
   });
 
   const [myNetworkPosts, setMyNetworkPosts] = useState(() => {
@@ -358,7 +330,9 @@ const SocialHub = () => {
   }, [ideas]);
 
   useEffect(() => {
-    saveToStorage('conversations', conversations);
+    if (Object.keys(conversations).length > 0) {
+      saveToStorage('conversations', conversations);
+    }
   }, [conversations]);
 
   useEffect(() => {
@@ -406,6 +380,7 @@ const SocialHub = () => {
         ...prev,
         [selectedMessageUser.id]: [...existingConversation, newMessage]
       };
+      saveToStorage('conversations', updated);
       return updated;
     });
 
@@ -425,23 +400,39 @@ const SocialHub = () => {
     setSelectedMessageUser(user);
     setShowMessageModal(true);
     setMessageText("");
-    const existingMessages = conversations[user.id] || [];
+    
+    const storedConversations = loadFromStorage('conversations', {});
+    const existingMessages = storedConversations[user.id] || [];
     setCurrentMessageThread([...existingMessages]);
     
     setTimeout(() => {
       if (messageInputRef.current) {
         messageInputRef.current.focus();
       }
-    }, 100);
-  }, [conversations]);
+      if (messageThreadRef.current) {
+        messageThreadRef.current.scrollTop = messageThreadRef.current.scrollHeight;
+      }
+    }, 200);
+  }, []);
 
   // Close message modal
   const closeMessageModal = useCallback(() => {
+    if (selectedMessageUser && currentMessageThread.length > 0) {
+      setConversations(prev => {
+        const updated = {
+          ...prev,
+          [selectedMessageUser.id]: currentMessageThread
+        };
+        saveToStorage('conversations', updated);
+        return updated;
+      });
+    }
+    
     setShowMessageModal(false);
     setSelectedMessageUser(null);
     setCurrentMessageThread([]);
     setMessageText("");
-  }, []);
+  }, [selectedMessageUser, currentMessageThread]);
 
   // Handle Enter key for message input
   const handleMessageKeyPress = useCallback((e) => {
@@ -458,7 +449,7 @@ const SocialHub = () => {
         if (user.id === userId) {
           const isFollowing = !user.isFollowing;
           showNotification(
-            isFollowing ? `Following ${user.name}` : `Unfollowed ${user.name}`,
+            isFollowing ? `✅ Following ${user.name}` : `❌ Unfollowed ${user.name}`,
             "success"
           );
           return { 
@@ -479,7 +470,7 @@ const SocialHub = () => {
         if (idea.id === ideaId) {
           const isLiked = !idea.isLiked;
           if (isLiked) {
-            showNotification("Liked this idea! ❤️", "success");
+            showNotification("❤️ Liked this idea!", "success");
           }
           return {
             ...idea,
@@ -507,7 +498,7 @@ const SocialHub = () => {
     setIdeas(prevIdeas =>
       prevIdeas.map(idea => {
         if (idea.id === ideaId) {
-          showNotification("Comment added! 💬", "info");
+          showNotification("💬 Comment added!", "info");
           return {
             ...idea,
             comments: [...idea.comments, newComment]
@@ -523,7 +514,7 @@ const SocialHub = () => {
   // Share idea
   const shareIdea = useCallback((ideaId, title) => {
     navigator.clipboard.writeText(`Check out this idea: ${title}`);
-    showNotification("Link copied to clipboard! 📋", "info");
+    showNotification("📋 Link copied to clipboard!", "info");
     setIdeas(prevIdeas =>
       prevIdeas.map(idea => {
         if (idea.id === ideaId) {
@@ -558,16 +549,16 @@ const SocialHub = () => {
     }));
     
     const post = myNetworkPosts.find(p => p.id === postId);
-    if (type === 'collaboration') {
-      showNotification(`Interest expressed in collaboration! 📝`, "success");
-    } else if (type === 'event') {
-      showNotification(`Registered for event! 🎉`, "success");
-    } else if (type === 'job') {
-      showNotification(`Application submitted! 📄`, "success");
-    } else if (type === 'resource') {
-      showNotification(`Resource downloaded! 📚`, "success");
+    if (!interestedEvents[postId]) {
+      const messages = {
+        collaboration: "🤝 Interest expressed for collaboration!",
+        event: "🎉 Registered for event!",
+        job: "📄 Application submitted!",
+        resource: "📚 Resource downloaded!"
+      };
+      showNotification(messages[type] || "Action completed!", "success");
     }
-  }, [myNetworkPosts, showNotification]);
+  }, [myNetworkPosts, interestedEvents, showNotification]);
 
   // Filter and sort users
   const filteredUsers = useMemo(() => {
@@ -698,17 +689,18 @@ const SocialHub = () => {
       if (modalRef.current && !modalRef.current.contains(e.target)) {
         setSelectedUser(null);
       }
-      if (messageModalRef.current && !messageModalRef.current.contains(e.target) && showMessageModal) {
-        closeMessageModal();
-      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showMessageModal, closeMessageModal]);
+  }, []);
 
   // Render message modal
   const renderMessageModal = () => (
-    <div className="message-modal-overlay">
+    <div className="message-modal-overlay" onClick={(e) => {
+      if (e.target === e.currentTarget) {
+        closeMessageModal();
+      }
+    }}>
       <div className="message-modal" ref={messageModalRef}>
         <div className="message-modal-header">
           <div className="message-user-info">
@@ -1195,6 +1187,9 @@ const SocialHub = () => {
 
   return (
     <div className="social-hub">
+      {/* Navbar */}
+      <Navbar />
+
       {/* Toast Notification */}
       {showToast && (
         <div className={`toast toast-${showToast.type}`}>
@@ -1207,6 +1202,13 @@ const SocialHub = () => {
 
       {/* Message Modal */}
       {showMessageModal && renderMessageModal()}
+
+      {/* Animated Background */}
+      <div className="animated-bg">
+        <div className="gradient-orb orb-1"></div>
+        <div className="gradient-orb orb-2"></div>
+        <div className="gradient-orb orb-3"></div>
+      </div>
 
       {/* SIDEBAR */}
       <div ref={sidebarRef} className={`social-sidebar ${sidebarOpen ? "show" : ""}`}>
@@ -1257,6 +1259,10 @@ const SocialHub = () => {
           <li onClick={() => { navigate("/myideas"); setSidebarOpen(false); }} title="My Ideas">
             <span className="menu-icon">💡</span>
             {sidebarOpen && <span className="menu-text">My Ideas</span>}
+          </li>
+          <li onClick={() => { navigate("/bookmark"); setSidebarOpen(false); }} title="Bookmarks">
+            <span className="menu-icon">🔖</span>
+            {sidebarOpen && <span className="menu-text">Bookmarks</span>}
           </li>
           <li onClick={() => { navigate("/profile"); setSidebarOpen(false); }} title="Profile">
             <span className="menu-icon">👤</span>

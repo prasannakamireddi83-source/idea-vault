@@ -6,13 +6,175 @@ const ProfilePage = () => {
   const navigate = useNavigate();
   const [showShareTooltip, setShowShareTooltip] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
+  const [user, setUser] = useState(null);
 
+  // User stats - all starting from 0
+  const [stats, setStats] = useState({
+    projects: 0,
+    contributions: 0,
+    followers: 0,
+    coffees: 0
+  });
+
+  // Recent activity
+  const [recentActivity, setRecentActivity] = useState([]);
+
+  // Load user data from localStorage or context
   useEffect(() => {
+    // Get user data from localStorage (or you can use React Context/Auth)
+    const userData = localStorage.getItem('user');
+    if (userData) {
+      try {
+        const parsedUser = JSON.parse(userData);
+        setUser(parsedUser);
+      } catch (e) {
+        console.error('Error loading user data:', e);
+        setDefaultUser();
+      }
+    } else {
+      setDefaultUser();
+    }
+
     const savedTheme = localStorage.getItem('theme') ||
       (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
     
     document.documentElement.setAttribute('data-theme', savedTheme);
+
+    // Load stats from localStorage
+    const savedStats = localStorage.getItem('profileStats');
+    if (savedStats) {
+      try {
+        const parsedStats = JSON.parse(savedStats);
+        setStats(parsedStats);
+      } catch (e) {
+        console.error('Error loading stats:', e);
+      }
+    }
+
+    // Load activity from localStorage
+    const savedActivity = localStorage.getItem('profileActivity');
+    if (savedActivity) {
+      try {
+        const parsedActivity = JSON.parse(savedActivity);
+        setRecentActivity(parsedActivity);
+      } catch (e) {
+        console.error('Error loading activity:', e);
+      }
+    }
+
+    // Listen for profile updates
+    const handleProfileUpdate = (event) => {
+      if (event.detail) {
+        const { type, value } = event.detail;
+        updateStats(type, value);
+      }
+    };
+
+    // Listen for new ideas from other pages
+    const handleNewIdea = () => {
+      updateStats('projects', 1);
+      addActivity('💡', 'Posted a new idea!', 'Just now');
+    };
+
+    // Listen for likes received
+    const handleLikeReceived = () => {
+      updateStats('contributions', 1);
+      addActivity('❤️', 'Received a like on your idea!', 'Just now');
+    };
+
+    // Listen for comments received
+    const handleCommentReceived = () => {
+      updateStats('contributions', 1);
+      addActivity('💬', 'Received a comment on your idea!', 'Just now');
+    };
+
+    // Listen for new followers
+    const handleNewFollower = () => {
+      updateStats('followers', 1);
+      addActivity('👤', 'New follower!', 'Just now');
+    };
+
+    // Listen for coffee purchases (optional)
+    const handleCoffeePurchased = () => {
+      updateStats('coffees', 1);
+      addActivity('☕', 'Bought a coffee!', 'Just now');
+    };
+
+    window.addEventListener('profileUpdate', handleProfileUpdate);
+    window.addEventListener('newIdeaPosted', handleNewIdea);
+    window.addEventListener('likeReceived', handleLikeReceived);
+    window.addEventListener('commentReceived', handleCommentReceived);
+    window.addEventListener('newFollower', handleNewFollower);
+    window.addEventListener('coffeePurchased', handleCoffeePurchased);
+
+    return () => {
+      window.removeEventListener('profileUpdate', handleProfileUpdate);
+      window.removeEventListener('newIdeaPosted', handleNewIdea);
+      window.removeEventListener('likeReceived', handleLikeReceived);
+      window.removeEventListener('commentReceived', handleCommentReceived);
+      window.removeEventListener('newFollower', handleNewFollower);
+      window.removeEventListener('coffeePurchased', handleCoffeePurchased);
+    };
   }, []);
+
+  const setDefaultUser = () => {
+    setUser({
+      name: 'Guest User',
+      username: 'guest',
+      location: 'Your Location',
+      bio: 'Welcome to IdeaVault! Customize your profile by logging in.',
+      avatar: '👤'
+    });
+  };
+
+  // Update stats function
+  const updateStats = (type, value = 1) => {
+    setStats(prev => {
+      const newStats = {
+        ...prev,
+        [type]: prev[type] + value
+      };
+      // Save to localStorage
+      localStorage.setItem('profileStats', JSON.stringify(newStats));
+      return newStats;
+    });
+  };
+
+  // Add activity function
+  const addActivity = (icon, title, time) => {
+    const newActivity = {
+      id: Date.now(),
+      icon,
+      title,
+      time
+    };
+    setRecentActivity(prev => {
+      const updated = [newActivity, ...prev].slice(0, 10); // Keep only last 10 activities
+      localStorage.setItem('profileActivity', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  // Manual stats update function (for testing/development)
+  const handleManualUpdate = (type) => {
+    const updates = {
+      project: 'projects',
+      contribution: 'contributions',
+      follower: 'followers',
+      coffee: 'coffees'
+    };
+    const statType = updates[type];
+    if (statType) {
+      updateStats(statType);
+      const messages = {
+        project: '🚀 New project added!',
+        contribution: '📈 Contribution recorded!',
+        follower: '👤 New follower gained!',
+        coffee: '☕ Coffee count increased!'
+      };
+      addActivity('📊', messages[type], 'Just now');
+    }
+  };
 
   const handleEditProfile = () => {
     navigate('/settings');
@@ -23,25 +185,22 @@ const ProfilePage = () => {
   };
 
   const handleShareProfile = async () => {
-    const profileUrl = `${window.location.origin}/profile`;
-    const shareText = `Check out Prasanna's profile on IdeaVault! 🚀 Developer | AI Enthusiast | Creator`;
+    const profileUrl = `${window.location.origin}/profile/${user?.username || 'user'}`;
+    const shareText = `Check out ${user?.name || 'Prasanna'}'s profile on IdeaVault! 🚀 Developer | AI Enthusiast | Creator`;
 
-    // Check if Web Share API is available (mobile devices)
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Prasanna - IdeaVault Profile',
+          title: `${user?.name || 'Prasanna'} - IdeaVault Profile`,
           text: shareText,
           url: profileUrl,
         });
         console.log('Shared successfully');
       } catch (error) {
         console.log('Error sharing:', error);
-        // Fallback to copy to clipboard
         copyToClipboard(profileUrl);
       }
     } else {
-      // Fallback for desktop browsers
       copyToClipboard(profileUrl);
     }
   };
@@ -52,7 +211,6 @@ const ProfilePage = () => {
       setCopySuccess(true);
       setShowShareTooltip(true);
       
-      // Hide tooltip after 2 seconds
       setTimeout(() => {
         setShowShareTooltip(false);
         setTimeout(() => setCopySuccess(false), 300);
@@ -64,10 +222,45 @@ const ProfilePage = () => {
   };
 
   const handleShareWithMessage = () => {
-    const profileUrl = `${window.location.origin}/profile`;
-    const message = encodeURIComponent(`Check out Prasanna's profile on IdeaVault! 🚀\n\n${profileUrl}`);
+    const profileUrl = `${window.location.origin}/profile/${user?.username || 'user'}`;
+    const message = encodeURIComponent(`Check out ${user?.name || 'Prasanna'}'s profile on IdeaVault! 🚀\n\n${profileUrl}`);
     window.open(`https://wa.me/?text=${message}`, '_blank');
   };
+
+  // Format number with commas
+  const formatNumber = (num) => {
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+    return num.toString();
+  };
+
+  // Get user initials for avatar
+  const getUserInitials = () => {
+    if (!user) return 'U';
+    const name = user.name || 'User';
+    const names = name.split(' ');
+    if (names.length >= 2) {
+      return (names[0][0] + names[1][0]).toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+  };
+
+  // Get default activity if none exists
+  const getDefaultActivity = () => {
+    if (recentActivity.length === 0) {
+      return [
+        { id: 1, icon: '👋', title: `Welcome to IdeaVault, ${user?.name || 'User'}! Start sharing your ideas.`, time: 'Just now' },
+        { id: 2, icon: '💡', title: 'Post your first idea to get started.', time: 'Just now' }
+      ];
+    }
+    return recentActivity;
+  };
+
+  const displayActivity = getDefaultActivity();
+
+  if (!user) {
+    return <div className="loading-profile">Loading profile...</div>;
+  }
 
   return (
     <div className="profile-page">
@@ -95,16 +288,17 @@ const ProfilePage = () => {
 
         {/* Hero */}
         <div className="profile-hero">
-          <div className="avatar-hero">P</div>
+          <div className="avatar-hero">
+            {user.avatar && user.avatar.length <= 2 ? user.avatar : getUserInitials()}
+          </div>
         </div>
 
         {/* Profile Info */}
         <div className="profile-info">
-          <h1>prasanna</h1>
-          <div className="username">@prasanna • Andhra Pradesh, India</div>
+          <h1>{user.name || 'User'}</h1>
+          <div className="username">@{user.username || 'user'} • {user.location || 'Your Location'}</div>
           <p className="bio">
-            Full-Stack Developer &amp; AI Enthusiast building modern web experiences.<br />
-            Passionate about clean UI, animations, and turning ideas into reality.
+            {user.bio || 'Full-Stack Developer &amp; AI Enthusiast building modern web experiences.<br />Passionate about clean UI, animations, and turning ideas into reality.'}
           </p>
 
           <div style={{ marginTop: '1.8rem' }}>
@@ -113,6 +307,74 @@ const ProfilePage = () => {
             </button>
             <button className="share-btn" onClick={handleShareProfile}>
               📤 Share Profile
+            </button>
+          </div>
+
+          {/* Quick Stats Update Buttons - for testing */}
+          <div style={{ marginTop: '1rem', display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <button 
+              className="quick-update-btn"
+              onClick={() => handleManualUpdate('project')}
+              style={{
+                padding: '4px 12px',
+                background: 'rgba(99, 102, 241, 0.15)',
+                border: '1px solid rgba(99, 102, 241, 0.2)',
+                borderRadius: '20px',
+                color: 'var(--text-primary)',
+                fontSize: '11px',
+                cursor: 'pointer',
+                transition: 'all 0.3s ease'
+              }}
+            >
+              🚀 +Project
+            </button>
+            <button 
+              className="quick-update-btn"
+              onClick={() => handleManualUpdate('contribution')}
+              style={{
+                padding: '4px 12px',
+                background: 'rgba(99, 102, 241, 0.15)',
+                border: '1px solid rgba(99, 102, 241, 0.2)',
+                borderRadius: '20px',
+                color: 'var(--text-primary)',
+                fontSize: '11px',
+                cursor: 'pointer',
+                transition: 'all 0.3s ease'
+              }}
+            >
+              📈 +Contribution
+            </button>
+            <button 
+              className="quick-update-btn"
+              onClick={() => handleManualUpdate('follower')}
+              style={{
+                padding: '4px 12px',
+                background: 'rgba(99, 102, 241, 0.15)',
+                border: '1px solid rgba(99, 102, 241, 0.2)',
+                borderRadius: '20px',
+                color: 'var(--text-primary)',
+                fontSize: '11px',
+                cursor: 'pointer',
+                transition: 'all 0.3s ease'
+              }}
+            >
+              👤 +Follower
+            </button>
+            <button 
+              className="quick-update-btn"
+              onClick={() => handleManualUpdate('coffee')}
+              style={{
+                padding: '4px 12px',
+                background: 'rgba(99, 102, 241, 0.15)',
+                border: '1px solid rgba(99, 102, 241, 0.2)',
+                borderRadius: '20px',
+                color: 'var(--text-primary)',
+                fontSize: '11px',
+                cursor: 'pointer',
+                transition: 'all 0.3s ease'
+              }}
+            >
+              ☕ +Coffee
             </button>
           </div>
 
@@ -128,8 +390,8 @@ const ProfilePage = () => {
             <button 
               className="social-share-btn twitter" 
               onClick={() => {
-                const profileUrl = `${window.location.origin}/profile`;
-                window.open(`https://twitter.com/intent/tweet?text=Check out Prasanna's profile on IdeaVault! 🚀&url=${encodeURIComponent(profileUrl)}`, '_blank');
+                const profileUrl = `${window.location.origin}/profile/${user.username || 'user'}`;
+                window.open(`https://twitter.com/intent/tweet?text=Check out ${user.name || 'Prasanna'}'s profile on IdeaVault! 🚀&url=${encodeURIComponent(profileUrl)}`, '_blank');
               }}
               title="Share on Twitter"
             >
@@ -138,7 +400,7 @@ const ProfilePage = () => {
             <button 
               className="social-share-btn linkedin" 
               onClick={() => {
-                const profileUrl = `${window.location.origin}/profile`;
+                const profileUrl = `${window.location.origin}/profile/${user.username || 'user'}`;
                 window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(profileUrl)}`, '_blank');
               }}
               title="Share on LinkedIn"
@@ -148,43 +410,42 @@ const ProfilePage = () => {
           </div>
         </div>
 
-        {/* Stats */}
+        {/* Stats - All starting from 0 */}
         <div className="stats-grid">
           <div className="stat-card">
-            <div className="stat-number">47</div>
+            <div className="stat-number">{formatNumber(stats.projects)}</div>
             <p>Projects</p>
+            {stats.projects === 0 && <span style={{ fontSize: '11px', opacity: 0.5 }}>Start posting ideas!</span>}
           </div>
           <div className="stat-card">
-            <div className="stat-number">128</div>
+            <div className="stat-number">{formatNumber(stats.contributions)}</div>
             <p>Contributions</p>
+            {stats.contributions === 0 && <span style={{ fontSize: '11px', opacity: 0.5 }}>Engage with others!</span>}
           </div>
           <div className="stat-card">
-            <div className="stat-number">12.4k</div>
+            <div className="stat-number">{formatNumber(stats.followers)}</div>
             <p>Followers</p>
+            {stats.followers === 0 && <span style={{ fontSize: '11px', opacity: 0.5 }}>Build your network!</span>}
           </div>
           <div className="stat-card">
-            <div className="stat-number">89</div>
+            <div className="stat-number">{formatNumber(stats.coffees)}</div>
             <p>Coffees Drunk</p>
+            {stats.coffees === 0 && <span style={{ fontSize: '11px', opacity: 0.5 }}>Keep coding! ☕</span>}
           </div>
         </div>
 
         {/* Recent Activity */}
         <div className="recent-activity">
           <h2>Recent Activity</h2>
-          <div className="activity-item">
-            <span style={{ fontSize: '1.8rem' }}>🚀</span>
-            <div>
-              <strong>Launched new AI-powered Settings UI</strong>
-              <p style={{ margin: '4px 0 0 0', opacity: 0.85 }}>2 days ago</p>
+          {displayActivity.map((activity) => (
+            <div key={activity.id} className="activity-item">
+              <span style={{ fontSize: '1.8rem' }}>{activity.icon}</span>
+              <div>
+                <strong>{activity.title}</strong>
+                <p style={{ margin: '4px 0 0 0', opacity: 0.85 }}>{activity.time}</p>
+              </div>
             </div>
-          </div>
-          <div className="activity-item">
-            <span style={{ fontSize: '1.8rem' }}>🎨</span>
-            <div>
-              <strong>Redesigned Profile with animated background</strong>
-              <p style={{ margin: '4px 0 0 0', opacity: 0.85 }}>1 week ago</p>
-            </div>
-          </div>
+          ))}
         </div>
 
         {/* Skills */}

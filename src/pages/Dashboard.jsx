@@ -1,131 +1,41 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+// src/pages/Dashboard.jsx
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import Navbar from "../components/NavBar";
 import "./Dashboard.css";
 
 const Dashboard = () => {
-  const [user, setUser] = useState({
-    id: 1,
-    name: "Prasanna Kamireddi",
-    username: "@prasanna_k",
-    email: "prasanna@example.com",
-    avatar: "PK",
-    coverPhoto: null,
-    bio: "Full-stack developer & AI enthusiast | Building innovative solutions for real-world problems 🚀",
-    location: "San Francisco, CA",
-    joinDate: "2023-08-15",
-    skills: ["React", "Node.js", "Python", "AI/ML", "UI/UX"],
-    stats: {
-      ideas: 47,
-      followers: 12458,
-      following: 356,
-      likes: 8920,
-      shares: 2340
-    },
-    badges: ["Top Innovator", "AI Expert", "Community Leader", "Early Adopter"],
-    verified: true
+  const navigate = useNavigate();
+
+  // State for dashboard data
+  const [dashboardData, setDashboardData] = useState({
+    totalIdeas: 0,
+    totalLikes: 0,
+    totalComments: 0,
+    totalShares: 0,
+    totalViews: 0,
+    bookmarks: 0,
+    followers: 0,
+    following: 0,
+    streak: 0,
+    achievements: [],
+    recentIdeas: [],
+    topIdea: null,
+    weeklyActivity: [0, 0, 0, 0, 0, 0, 0],
+    monthlyActivity: [],
+    yearlyActivity: [],
+    categoryDistribution: {},
+    monthlyGrowth: [],
+    notifications: [],
+    tasks: []
   });
 
-  // Project Progress Data
-  const [projects, setProjects] = useState([
-    { id: 1, name: "AI Resume Builder", progress: 92, status: "Launching Soon", color: "#6366f1", tasks: 24, completed: 22, description: "AI-powered resume builder with ATS optimization and smart suggestions" },
-    { id: 2, name: "Smart Expense Tracker", progress: 78, status: "Development", color: "#10b981", tasks: 18, completed: 14, description: "ML-based expense tracking with predictive analytics" },
-    { id: 3, name: "Virtual Interior Designer", progress: 65, status: "Prototype", color: "#f59e0b", tasks: 12, completed: 8, description: "AR-based interior design visualization tool" },
-    { id: 4, name: "Code Review Assistant", progress: 45, status: "Research", color: "#ec4899", tasks: 8, completed: 3, description: "AI-powered code review and optimization tool" }
-  ]);
-
-  // Learning Progress
-  const [learningGoals, setLearningGoals] = useState([
-    { id: 1, name: "Advanced React Patterns", progress: 85, hours: 40, completed: 34 },
-    { id: 2, name: "Machine Learning Fundamentals", progress: 60, hours: 50, completed: 30 },
-    { id: 3, name: "Cloud Architecture (AWS)", progress: 40, hours: 60, completed: 24 }
-  ]);
-
-  // Goals and Milestones
-  const [goals, setGoals] = useState([
-    { id: 1, title: "Reach 15K Followers", current: 12458, target: 15000, unit: "followers" },
-    { id: 2, title: "Launch 50 Ideas", current: 47, target: 50, unit: "ideas" },
-    { id: 3, title: "Get 10K Likes", current: 8920, target: 10000, unit: "likes" }
-  ]);
-
-  // Weekly Activity Data
-  const [weeklyActivity, setWeeklyActivity] = useState([
-    { day: "Mon", ideas: 3, likes: 45 },
-    { day: "Tue", ideas: 5, likes: 67 },
-    { day: "Wed", ideas: 2, likes: 34 },
-    { day: "Thu", ideas: 7, likes: 89 },
-    { day: "Fri", ideas: 4, likes: 56 },
-    { day: "Sat", ideas: 6, likes: 78 },
-    { day: "Sun", ideas: 3, likes: 43 }
-  ]);
-
-  const [activities, setActivities] = useState([
-    {
-      id: 1,
-      type: "idea",
-      title: "AI Resume Builder Pro",
-      description: "Launched a new AI-powered resume builder with ATS optimization",
-      date: "2024-01-15T10:30:00Z",
-      likes: 234,
-      comments: 45,
-      status: "completed",
-      icon: "💡"
-    },
-    {
-      id: 2,
-      type: "collaboration",
-      title: "Smart Expense Tracker",
-      description: "Started collaboration with FinTech startup",
-      date: "2024-01-12T14:20:00Z",
-      partners: 3,
-      status: "in-progress",
-      icon: "🤝"
-    },
-    {
-      id: 3,
-      type: "achievement",
-      title: "Reached 10K Followers",
-      description: "Milestone achievement - 10,000 followers",
-      date: "2024-01-10T09:15:00Z",
-      icon: "🎉"
-    }
-  ]);
-
-  const [notifications, setNotifications] = useState([
-    {
-      id: 1,
-      type: "like",
-      message: "Sarah Chen liked your idea 'AI Resume Builder'",
-      time: "2024-01-15T08:30:00Z",
-      read: false,
-      icon: "❤️"
-    },
-    {
-      id: 2,
-      type: "comment",
-      message: "Marcus Johnson commented on your post",
-      time: "2024-01-14T15:20:00Z",
-      read: false,
-      icon: "💬"
-    },
-    {
-      id: 3,
-      type: "follow",
-      message: "Emily Watson started following you",
-      time: "2024-01-13T10:15:00Z",
-      read: true,
-      icon: "👥"
-    }
-  ]);
-
-  const [activeTab, setActiveTab] = useState("overview");
-  const [showSettings, setShowSettings] = useState(false);
+  const [selectedTimeframe, setSelectedTimeframe] = useState("week");
+  const [showAchievementModal, setShowAchievementModal] = useState(false);
+  const [selectedAchievement, setSelectedAchievement] = useState(null);
   const [showToast, setShowToast] = useState(null);
-  const [isEditing, setIsEditing] = useState(false);
-  const [editedBio, setEditedBio] = useState(user.bio);
-  const [selectedProject, setSelectedProject] = useState(null);
-  const [showProjectModal, setShowProjectModal] = useState(false);
-
-  const fileInputRef = useRef(null);
-  const modalRef = useRef(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [allIdeas, setAllIdeas] = useState([]);
 
   // Show toast notification
   const showNotification = useCallback((message, type = "success") => {
@@ -133,169 +43,315 @@ const Dashboard = () => {
     setTimeout(() => setShowToast(null), 3000);
   }, []);
 
-  // Format date
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
+  // Generate activity data based on timeframe
+  const generateActivityData = useCallback((ideas, timeframe) => {
     const now = new Date();
-    const diffTime = Math.abs(now - date);
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     
-    if (diffDays === 0) return "Today";
-    if (diffDays === 1) return "Yesterday";
-    if (diffDays < 7) return `${diffDays} days ago`;
-    if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
-    return `${Math.floor(diffDays / 30)} months ago`;
-  };
-
-  // Handle like idea
-  const handleLike = useCallback((ideaId) => {
-    showNotification("Liked! ❤️", "success");
-  }, [showNotification]);
-
-  // Handle follow suggestion
-  const handleFollow = useCallback((userId) => {
-    showNotification("Followed! 👥", "success");
-  }, [showNotification]);
-
-  // Handle mark notification as read
-  const markAsRead = useCallback((notificationId) => {
-    setNotifications(prev => prev.map(notif =>
-      notif.id === notificationId ? { ...notif, read: true } : notif
-    ));
+    if (timeframe === "week") {
+      // Last 7 days
+      const weekData = [];
+      for (let i = 6; i >= 0; i--) {
+        const date = new Date(today);
+        date.setDate(date.getDate() - i);
+        const dayName = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getDay()];
+        
+        const dayIdeas = ideas.filter(idea => {
+          const ideaDate = new Date(idea.date || idea.createdAt);
+          return ideaDate.getFullYear() === date.getFullYear() &&
+                 ideaDate.getMonth() === date.getMonth() &&
+                 ideaDate.getDate() === date.getDate();
+        });
+        
+        weekData.push({
+          day: dayName,
+          ideas: dayIdeas.length,
+          likes: dayIdeas.reduce((sum, i) => sum + (i.likes || 0), 0),
+          comments: dayIdeas.reduce((sum, i) => sum + (i.comments?.length || 0), 0),
+          views: dayIdeas.reduce((sum, i) => sum + (i.views || 0), 0)
+        });
+      }
+      return weekData;
+    } else if (timeframe === "month") {
+      // Last 30 days
+      const monthData = [];
+      for (let i = 29; i >= 0; i--) {
+        const date = new Date(today);
+        date.setDate(date.getDate() - i);
+        
+        const dayIdeas = ideas.filter(idea => {
+          const ideaDate = new Date(idea.date || idea.createdAt);
+          return ideaDate.getFullYear() === date.getFullYear() &&
+                 ideaDate.getMonth() === date.getMonth() &&
+                 ideaDate.getDate() === date.getDate();
+        });
+        
+        monthData.push({
+          day: `${date.getMonth()+1}/${date.getDate()}`,
+          ideas: dayIdeas.length,
+          likes: dayIdeas.reduce((sum, i) => sum + (i.likes || 0), 0),
+          comments: dayIdeas.reduce((sum, i) => sum + (i.comments?.length || 0), 0),
+          views: dayIdeas.reduce((sum, i) => sum + (i.views || 0), 0)
+        });
+      }
+      return monthData;
+    } else if (timeframe === "year") {
+      // Last 12 months
+      const yearData = [];
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      for (let i = 11; i >= 0; i--) {
+        const date = new Date(today);
+        date.setMonth(date.getMonth() - i);
+        
+        const monthIdeas = ideas.filter(idea => {
+          const ideaDate = new Date(idea.date || idea.createdAt);
+          return ideaDate.getFullYear() === date.getFullYear() &&
+                 ideaDate.getMonth() === date.getMonth();
+        });
+        
+        yearData.push({
+          month: monthNames[date.getMonth()],
+          ideas: monthIdeas.length,
+          likes: monthIdeas.reduce((sum, i) => sum + (i.likes || 0), 0),
+          comments: monthIdeas.reduce((sum, i) => sum + (i.comments?.length || 0), 0),
+          views: monthIdeas.reduce((sum, i) => sum + (i.views || 0), 0)
+        });
+      }
+      return yearData;
+    }
+    return [];
   }, []);
 
-  // Handle mark all as read
-  const markAllAsRead = useCallback(() => {
-    setNotifications(prev => prev.map(notif => ({ ...notif, read: true })));
-    showNotification("All notifications marked as read", "info");
-  }, [showNotification]);
+  // Load dashboard data
+  useEffect(() => {
+    const loadDashboardData = () => {
+      setIsLoading(true);
 
-  // Handle edit profile
-  const handleEditProfile = useCallback(() => {
-    if (isEditing) {
-      setUser(prev => ({ ...prev, bio: editedBio }));
-      showNotification("Profile updated successfully!", "success");
+      // Load ideas from localStorage
+      const storedIdeas = localStorage.getItem("userIdeas");
+      let ideas = [];
+      if (storedIdeas) {
+        try {
+          ideas = JSON.parse(storedIdeas);
+        } catch (e) {
+          ideas = [];
+        }
+      }
+      setAllIdeas(ideas);
+
+      // Load bookmarks
+      const storedBookmarks = localStorage.getItem("bookmarkedIdeas");
+      let bookmarks = [];
+      if (storedBookmarks) {
+        try {
+          bookmarks = JSON.parse(storedBookmarks);
+        } catch (e) {
+          bookmarks = [];
+        }
+      }
+
+      // Load profile stats
+      const storedStats = localStorage.getItem("profileStats");
+      let profileStats = {};
+      if (storedStats) {
+        try {
+          profileStats = JSON.parse(storedStats);
+        } catch (e) {
+          profileStats = {};
+        }
+      }
+
+      // Calculate stats
+      const totalIdeas = ideas.length;
+      const totalLikes = ideas.reduce((sum, idea) => sum + (idea.likes || 0), 0);
+      const totalComments = ideas.reduce((sum, idea) => sum + (idea.comments?.length || 0), 0);
+      const totalShares = ideas.reduce((sum, idea) => sum + (idea.shares || 0), 0);
+      const totalViews = ideas.reduce((sum, idea) => sum + (idea.views || 0), 0);
+
+      // Get top idea
+      const topIdea = ideas.length > 0 ? ideas.reduce((a, b) => (a.likes || 0) > (b.likes || 0) ? a : b) : null;
+
+      // Get recent ideas (last 5)
+      const recentIdeas = [...ideas]
+        .sort((a, b) => new Date(b.date || b.createdAt) - new Date(a.date || a.createdAt))
+        .slice(0, 5);
+
+      // Calculate category distribution
+      const categoryDistribution = {};
+      ideas.forEach(idea => {
+        const cat = idea.category || "Uncategorized";
+        categoryDistribution[cat] = (categoryDistribution[cat] || 0) + 1;
+      });
+
+      // Generate activity data for all timeframes
+      const weeklyActivity = generateActivityData(ideas, "week");
+      const monthlyActivity = generateActivityData(ideas, "month");
+      const yearlyActivity = generateActivityData(ideas, "year");
+
+      // Generate monthly growth (simulated)
+      const monthlyGrowth = [
+        { month: "Jan", ideas: 5, likes: 45 },
+        { month: "Feb", ideas: 8, likes: 67 },
+        { month: "Mar", ideas: 12, likes: 89 },
+        { month: "Apr", ideas: 7, likes: 56 },
+        { month: "May", ideas: 15, likes: 123 },
+        { month: "Jun", ideas: 10, likes: 78 }
+      ];
+
+      // Achievements
+      const achievements = [
+        { id: 1, title: "First Idea", description: "Posted your first idea", icon: "💡", unlocked: totalIdeas >= 1, progress: totalIdeas >= 1 ? 100 : 0 },
+        { id: 2, title: "Idea Creator", description: "Posted 5 ideas", icon: "🚀", unlocked: totalIdeas >= 5, progress: Math.min((totalIdeas / 5) * 100, 100) },
+        { id: 3, title: "Idea Master", description: "Posted 10 ideas", icon: "🏆", unlocked: totalIdeas >= 10, progress: Math.min((totalIdeas / 10) * 100, 100) },
+        { id: 4, title: "Popular Creator", description: "Get 100 total likes", icon: "❤️", unlocked: totalLikes >= 100, progress: Math.min((totalLikes / 100) * 100, 100) },
+        { id: 5, title: "Influencer", description: "Get 500 total likes", icon: "⭐", unlocked: totalLikes >= 500, progress: Math.min((totalLikes / 500) * 100, 100) },
+        { id: 6, title: "Community Builder", description: "Get 50 comments", icon: "💬", unlocked: totalComments >= 50, progress: Math.min((totalComments / 50) * 100, 100) },
+        { id: 7, title: "Bookmark Collector", description: "Save 10 bookmarks", icon: "🔖", unlocked: bookmarks.length >= 10, progress: Math.min((bookmarks.length / 10) * 100, 100) },
+        { id: 8, title: "Viral Idea", description: "Get 1000 views on an idea", icon: "🔥", unlocked: ideas.some(i => (i.views || 0) >= 1000), progress: ideas.some(i => (i.views || 0) >= 1000) ? 100 : 0 }
+      ];
+
+      // Notifications
+      const notifications = [
+        { id: 1, type: "success", message: "Your idea is trending! 🔥", time: "2 hours ago", read: false },
+        { id: 2, type: "info", message: "You received 10 new likes on your latest idea", time: "5 hours ago", read: false },
+        { id: 3, type: "success", message: "Achievement unlocked: Idea Creator! 🏆", time: "1 day ago", read: true },
+        { id: 4, type: "info", message: "New follower: Sarah Chen", time: "2 days ago", read: true }
+      ];
+
+      // Tasks
+      const tasks = [
+        { id: 1, title: "Post your first idea", completed: totalIdeas >= 1 },
+        { id: 2, title: "Get 50 likes on your ideas", completed: totalLikes >= 50 },
+        { id: 3, title: "Save your first bookmark", completed: bookmarks.length >= 1 },
+        { id: 4, title: "Follow 5 innovators", completed: (profileStats.following || 0) >= 5 },
+        { id: 5, title: "Get featured in trending", completed: ideas.some(i => (i.views || 0) >= 500) }
+      ];
+
+      setDashboardData({
+        totalIdeas,
+        totalLikes,
+        totalComments,
+        totalShares,
+        totalViews,
+        bookmarks: bookmarks.length,
+        followers: profileStats.followers || 0,
+        following: profileStats.following || 0,
+        streak: Math.min(totalIdeas + totalLikes, 30),
+        achievements,
+        recentIdeas,
+        topIdea,
+        weeklyActivity,
+        monthlyActivity,
+        yearlyActivity,
+        categoryDistribution,
+        monthlyGrowth,
+        notifications,
+        tasks
+      });
+
+      setIsLoading(false);
+    };
+
+    loadDashboardData();
+
+    // Listen for data updates
+    const handleUpdate = () => {
+      loadDashboardData();
+    };
+
+    window.addEventListener('ideaPosted', handleUpdate);
+    window.addEventListener('profileUpdate', handleUpdate);
+    window.addEventListener('bookmarkAdded', handleUpdate);
+    window.addEventListener('bookmarkRemoved', handleUpdate);
+
+    return () => {
+      window.removeEventListener('ideaPosted', handleUpdate);
+      window.removeEventListener('profileUpdate', handleUpdate);
+      window.removeEventListener('bookmarkAdded', handleUpdate);
+      window.removeEventListener('bookmarkRemoved', handleUpdate);
+    };
+  }, [generateActivityData]);
+
+  // Get activity data based on selected timeframe
+  const getActivityData = useMemo(() => {
+    if (selectedTimeframe === "week") {
+      return dashboardData.weeklyActivity;
+    } else if (selectedTimeframe === "month") {
+      return dashboardData.monthlyActivity;
+    } else if (selectedTimeframe === "year") {
+      return dashboardData.yearlyActivity;
     }
-    setIsEditing(!isEditing);
-  }, [isEditing, editedBio, showNotification]);
+    return dashboardData.weeklyActivity;
+  }, [selectedTimeframe, dashboardData.weeklyActivity, dashboardData.monthlyActivity, dashboardData.yearlyActivity]);
 
-  // Handle share achievement
-  const handleShare = useCallback(() => {
-    navigator.clipboard.writeText("Check out my achievements on Innovation Hub!");
-    showNotification("Link copied to clipboard! 📋", "info");
-  }, [showNotification]);
-
-  // Handle cover photo upload
-  const handleCoverUpload = useCallback((e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setUser(prev => ({ ...prev, coverPhoto: reader.result }));
-        showNotification("Cover photo updated!", "success");
-      };
-      reader.readAsDataURL(file);
+  // Get chart labels based on timeframe
+  const getChartLabels = useMemo(() => {
+    if (selectedTimeframe === "week") {
+      return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    } else if (selectedTimeframe === "month") {
+      const labels = [];
+      for (let i = 29; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        labels.push(`${date.getMonth()+1}/${date.getDate()}`);
+      }
+      return labels;
+    } else if (selectedTimeframe === "year") {
+      return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     }
-  }, [showNotification]);
+    return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  }, [selectedTimeframe]);
 
-  // Handle view project details
-  const handleViewProject = useCallback((project) => {
-    setSelectedProject(project);
-    setShowProjectModal(true);
-  }, []);
+  // Get max value for chart
+  const getMaxValue = useMemo(() => {
+    const values = getActivityData.map(item => item.ideas || 0);
+    return Math.max(...values, 1);
+  }, [getActivityData]);
 
-  // Close project modal
-  const closeProjectModal = useCallback(() => {
-    setShowProjectModal(false);
-    setSelectedProject(null);
-  }, []);
-
-  // Get random color
-  const getRandomColor = (str) => {
-    const colors = ["#6366f1", "#8b5cf6", "#ec4899", "#f43f5e", "#10b981", "#f59e0b", "#06b6d4"];
-    const index = str.length % colors.length;
-    return colors[index];
+  // Format number
+  const formatNumber = (num) => {
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+    return num.toString();
   };
 
-  // Get status color
-  const getStatusColor = (status) => {
-    switch(status) {
-      case "completed": return "#10b981";
-      case "in-progress": return "#f59e0b";
-      default: return "#6366f1";
-    }
+  // Get achievement color
+  const getAchievementColor = (unlocked) => {
+    return unlocked ? '#34d399' : '#64748b';
   };
 
-  // Calculate overall progress
-  const overallProgress = useMemo(() => {
-    const totalProgress = projects.reduce((sum, p) => sum + p.progress, 0);
-    return Math.round(totalProgress / projects.length);
-  }, [projects]);
+  // Get progress color
+  const getProgressColor = (progress) => {
+    if (progress >= 75) return '#34d399';
+    if (progress >= 50) return '#f59e0b';
+    return '#ef4444';
+  };
+
+  // Render loading state
+  if (isLoading) {
+    return (
+      <div className="dashboard-page">
+        <Navbar />
+        <div className="dashboard-loading">
+          <div className="loading-spinner"></div>
+          <p>Loading your dashboard...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="user-dashboard">
+    <div className="dashboard-page">
+      {/* Navbar */}
+      <Navbar />
+
       {/* Toast Notification */}
       {showToast && (
-        <div className={`dashboard-toast toast-${showToast.type}`}>
+        <div className={`toast toast-${showToast.type}`}>
           <span className="toast-icon">
             {showToast.type === "success" ? "✓" : showToast.type === "info" ? "ℹ" : "⚠"}
           </span>
           <span>{showToast.message}</span>
-        </div>
-      )}
-
-      {/* Project Details Modal */}
-      {showProjectModal && selectedProject && (
-        <div className="modal-overlay">
-          <div className="project-modal" ref={modalRef}>
-            <div className="modal-header">
-              <h2>📋 {selectedProject.name}</h2>
-              <button className="modal-close" onClick={closeProjectModal}>✕</button>
-            </div>
-            <div className="modal-body">
-              <div className="project-detail-section">
-                <h4>Description</h4>
-                <p>{selectedProject.description}</p>
-              </div>
-              <div className="project-detail-section">
-                <h4>Progress Overview</h4>
-                <div className="detail-progress">
-                  <div className="progress-label">
-                    <span>Overall Progress</span>
-                    <span>{selectedProject.progress}%</span>
-                  </div>
-                  <div className="detail-progress-bar">
-                    <div className="detail-progress-fill" style={{ width: `${selectedProject.progress}%`, background: selectedProject.color }}></div>
-                  </div>
-                </div>
-              </div>
-              <div className="project-detail-section">
-                <h4>Tasks Completion</h4>
-                <div className="task-detail">
-                  <span>✅ Completed: {selectedProject.completed}</span>
-                  <span>📋 Total: {selectedProject.tasks}</span>
-                  <span>📊 Rate: {Math.round((selectedProject.completed / selectedProject.tasks) * 100)}%</span>
-                </div>
-              </div>
-              <div className="project-detail-section">
-                <h4>Status</h4>
-                <span className="detail-status" style={{ background: selectedProject.color }}>{selectedProject.status}</span>
-              </div>
-              <div className="project-detail-section">
-                <h4>Milestones</h4>
-                <ul className="milestone-list">
-                  <li>✅ Project initiated</li>
-                  <li>{selectedProject.progress >= 25 ? "✅" : "⏳"} Research completed</li>
-                  <li>{selectedProject.progress >= 50 ? "✅" : "⏳"} Development started</li>
-                  <li>{selectedProject.progress >= 75 ? "✅" : "⏳"} Beta testing</li>
-                  <li>{selectedProject.progress >= 100 ? "✅" : "⏳"} Final launch</li>
-                </ul>
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button className="close-modal-btn" onClick={closeProjectModal}>Close</button>
-            </div>
-          </div>
         </div>
       )}
 
@@ -304,483 +360,476 @@ const Dashboard = () => {
         <div className="bg-orb orb-1"></div>
         <div className="bg-orb orb-2"></div>
         <div className="bg-orb orb-3"></div>
-        <div className="bg-orb orb-4"></div>
       </div>
 
-      {/* Cover Photo */}
-      <div className="cover-section">
-        <div 
-          className="cover-photo"
-          style={{ 
-            backgroundImage: user.coverPhoto ? `url(${user.coverPhoto})` : 
-            "linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%)"
-          }}
-        >
-          <button className="change-cover-btn" onClick={() => fileInputRef.current.click()}>
-            📸 Change Cover
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            style={{ display: "none" }}
-            onChange={handleCoverUpload}
-          />
-        </div>
-        
-        {/* Profile Info */}
-        <div className="profile-info-section">
-          <div className="profile-avatar-wrapper">
-            <div className="profile-avatar" style={{ background: `linear-gradient(135deg, ${getRandomColor(user.name)}, ${getRandomColor(user.name + "2")})` }}>
-              {user.avatar}
-            </div>
-            {user.verified && <div className="verified-icon">✓</div>}
+      <div className="dashboard-container">
+        {/* Header */}
+        <div className="dashboard-header">
+          <div className="header-left">
+            <h1>
+              <span className="header-icon">📊</span>
+              Dashboard
+            </h1>
+            <p className="header-subtitle">Your creative journey at a glance</p>
           </div>
-          
-          <div className="profile-details">
-            <div className="profile-name-section">
-              <h1>{user.name}</h1>
-              <p className="profile-username">{user.username}</p>
-              {user.verified && <span className="verified-badge-large">Verified Innovator</span>}
+          <div className="header-right">
+            <div className="streak-badge">
+              <span className="streak-icon">🔥</span>
+              <span className="streak-count">{dashboardData.streak} day streak</span>
             </div>
-            
-            {isEditing ? (
-              <textarea
-                className="bio-edit"
-                value={editedBio}
-                onChange={(e) => setEditedBio(e.target.value)}
-                rows="3"
-              />
-            ) : (
-              <p className="profile-bio">{user.bio}</p>
-            )}
-            
-            <div className="profile-meta">
-              <span>📍 {user.location}</span>
-              <span>📅 Joined {new Date(user.joinDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
-            </div>
-            
-            <div className="profile-actions">
-              <button className="edit-profile-btn" onClick={handleEditProfile}>
-                {isEditing ? "💾 Save Changes" : "✏️ Edit Profile"}
-              </button>
-              <button className="share-profile-btn" onClick={handleShare}>
-                📤 Share Profile
-              </button>
-              <button className="settings-btn" onClick={() => setShowSettings(!showSettings)}>
-                ⚙️ Settings
-              </button>
-            </div>
+            <button 
+              className="refresh-btn"
+              onClick={() => {
+                window.location.reload();
+                showNotification("Dashboard refreshed! 🔄", "info");
+              }}
+            >
+              ⟳
+            </button>
           </div>
         </div>
-      </div>
 
-      {/* Stats Bar */}
-      <div className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-icon">💡</div>
-          <div className="stat-content">
-            <h3>{user.stats.ideas.toLocaleString()}</h3>
-            <p>Total Ideas</p>
-            <span className="stat-trend up">↑ 12%</span>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon">👥</div>
-          <div className="stat-content">
-            <h3>{user.stats.followers.toLocaleString()}</h3>
-            <p>Followers</p>
-            <span className="stat-trend up">↑ 18%</span>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon">👤</div>
-          <div className="stat-content">
-            <h3>{user.stats.following.toLocaleString()}</h3>
-            <p>Following</p>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon">❤️</div>
-          <div className="stat-content">
-            <h3>{user.stats.likes.toLocaleString()}</h3>
-            <p>Total Likes</p>
-            <span className="stat-trend up">↑ 24%</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Overall Progress Bar */}
-      <div className="overall-progress-card">
-        <div className="progress-header">
-          <div>
-            <h3>📊 Overall Progress</h3>
-            <p>Your journey towards success</p>
-          </div>
-          <div className="progress-stats">
-            <span className="progress-percentage">{overallProgress}%</span>
-            <span className="progress-label">Complete</span>
-          </div>
-        </div>
-        <div className="progress-bar-container">
-          <div 
-            className="progress-bar-fill" 
-            style={{ width: `${overallProgress}%` }}
+        {/* Timeframe Selector */}
+        <div className="timeframe-selector">
+          <button 
+            className={`timeframe-btn ${selectedTimeframe === "week" ? "active" : ""}`}
+            onClick={() => setSelectedTimeframe("week")}
           >
-            <div className="progress-glow"></div>
-          </div>
+            📅 Week
+          </button>
+          <button 
+            className={`timeframe-btn ${selectedTimeframe === "month" ? "active" : ""}`}
+            onClick={() => setSelectedTimeframe("month")}
+          >
+            📅 Month
+          </button>
+          <button 
+            className={`timeframe-btn ${selectedTimeframe === "year" ? "active" : ""}`}
+            onClick={() => setSelectedTimeframe("year")}
+          >
+            📅 Year
+          </button>
         </div>
-        <div className="progress-milestones">
-          <div className="milestone">🎯 Goals: 3 Active</div>
-          <div className="milestone">🏆 Projects: {projects.filter(p => p.progress === 100).length} Completed</div>
-          <div className="milestone">📚 Learning: {learningGoals.filter(l => l.progress === 100).length} Courses</div>
-        </div>
-      </div>
 
-      {/* Main Content Tabs */}
-      <div className="dashboard-tabs">
-        <button 
-          className={`tab-btn ${activeTab === "overview" ? "active" : ""}`}
-          onClick={() => setActiveTab("overview")}
-        >
-          📊 Overview
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === "projects" ? "active" : ""}`}
-          onClick={() => setActiveTab("projects")}
-        >
-          🚀 Projects
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === "learning" ? "active" : ""}`}
-          onClick={() => setActiveTab("learning")}
-        >
-          📚 Learning
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === "goals" ? "active" : ""}`}
-          onClick={() => setActiveTab("goals")}
-        >
-          🎯 Goals
-        </button>
-      </div>
-
-      {/* Tab Content */}
-      <div className="tab-content">
-        {activeTab === "overview" && (
-          <div className="overview-grid">
-            {/* Skills & Badges */}
-            <div className="skills-card">
-              <h3>⭐ Skills & Expertise</h3>
-              <div className="skills-list">
-                {user.skills.map((skill, index) => (
-                  <span key={index} className="skill-tag">
-                    {skill}
-                  </span>
-                ))}
-              </div>
-              
-              <h3>🏆 Badges & Achievements</h3>
-              <div className="badges-list">
-                {user.badges.map((badge, index) => (
-                  <div key={index} className="badge-item">
-                    <div className="badge-icon">
-                      {index === 0 && "🏆"}
-                      {index === 1 && "🤖"}
-                      {index === 2 && "👑"}
-                      {index === 3 && "⭐"}
-                    </div>
-                    <div className="badge-info">
-                      <div className="badge-name">{badge}</div>
-                      <div className="badge-date">Earned 2024</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+        {/* Stats Grid */}
+        <div className="stats-grid">
+          <div className="stat-card">
+            <div className="stat-icon-wrapper">
+              <span className="stat-icon">💡</span>
             </div>
-
-            {/* Top Projects Progress */}
-            <div className="projects-progress-card">
-              <h3>🚀 Top Projects Progress</h3>
-              {projects.slice(0, 3).map((project, index) => (
-                <div key={project.id} className="project-progress-item">
-                  <div className="project-header">
-                    <span className="project-name">{project.name}</span>
-                    <span className="project-status" style={{ color: project.color }}>{project.status}</span>
-                  </div>
-                  <div className="project-progress-bar">
-                    <div 
-                      className="project-progress-fill" 
-                      style={{ width: `${project.progress}%`, background: project.color }}
-                    >
-                      <span className="progress-text">{project.progress}%</span>
-                    </div>
-                  </div>
-                  <div className="project-tasks">
-                    <span>✅ {project.completed}/{project.tasks} tasks completed</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Weekly Activity Chart */}
-            <div className="weekly-activity-card">
-              <h3>📊 Weekly Activity</h3>
-              <div className="weekly-chart">
-                {weeklyActivity.map((day, index) => (
-                  <div key={day.day} className="day-bar-container">
-                    <div className="day-bars">
-                      <div 
-                        className="ideas-bar" 
-                        style={{ height: `${day.ideas * 10}px` }}
-                        title={`${day.ideas} ideas`}
-                      ></div>
-                      <div 
-                        className="likes-bar" 
-                        style={{ height: `${day.likes * 0.5}px` }}
-                        title={`${day.likes} likes`}
-                      ></div>
-                    </div>
-                    <span className="day-label">{day.day}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="chart-legend">
-                <span><div className="legend-color ideas-legend"></div> Ideas</span>
-                <span><div className="legend-color likes-legend"></div> Likes</span>
-              </div>
-            </div>
-
-            {/* Recent Activity */}
-            <div className="activity-card">
-              <h3>🔄 Recent Activity</h3>
-              <div className="activity-list">
-                {activities.slice(0, 3).map((activity, index) => (
-                  <div key={activity.id} className="activity-item">
-                    <div className="activity-icon" style={{ background: getStatusColor(activity.status) }}>
-                      {activity.icon}
-                    </div>
-                    <div className="activity-details">
-                      <div className="activity-title">{activity.title}</div>
-                      <div className="activity-description">{activity.description}</div>
-                      <div className="activity-time">{formatDate(activity.date)}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Quick Stats */}
-            <div className="quick-stats-card">
-              <h3>📈 Quick Stats</h3>
-              <div className="quick-stats-grid">
-                <div className="quick-stat">
-                  <div className="quick-stat-value">{user.stats.shares.toLocaleString()}</div>
-                  <div className="quick-stat-label">Total Shares</div>
-                </div>
-                <div className="quick-stat">
-                  <div className="quick-stat-value">{notifications.filter(n => !n.read).length}</div>
-                  <div className="quick-stat-label">Unread</div>
-                </div>
-                <div className="quick-stat">
-                  <div className="quick-stat-value">{projects.length}</div>
-                  <div className="quick-stat-label">Active Projects</div>
-                </div>
+            <div className="stat-content">
+              <h3 className="stat-number">{formatNumber(dashboardData.totalIdeas)}</h3>
+              <p className="stat-label">Total Ideas</p>
+              <div className="stat-change positive">
+                ↑ 12% this month
               </div>
             </div>
           </div>
-        )}
 
-        {activeTab === "projects" && (
-          <div className="projects-tab">
-            <div className="projects-header">
-              <h2>🚀 Active Projects</h2>
-              <p>Track your project progress and milestones</p>
+          <div className="stat-card">
+            <div className="stat-icon-wrapper" style={{ background: 'rgba(239, 68, 68, 0.15)' }}>
+              <span className="stat-icon">❤️</span>
             </div>
-            <div className="projects-grid">
-              {projects.map((project, index) => (
-                <div key={project.id} className="project-full-card">
-                  <div className="project-header-section">
-                    <div className="project-icon" style={{ background: project.color }}>📁</div>
-                    <div className="project-info-header">
-                      <h3>{project.name}</h3>
-                      <span className="project-status-badge" style={{ background: project.color }}>{project.status}</span>
-                    </div>
-                  </div>
-                  <div className="project-progress-section">
-                    <div className="progress-label">
-                      <span>Overall Progress</span>
-                      <span className="progress-value">{project.progress}%</span>
-                    </div>
-                    <div className="project-main-progress">
+            <div className="stat-content">
+              <h3 className="stat-number">{formatNumber(dashboardData.totalLikes)}</h3>
+              <p className="stat-label">Total Likes</p>
+              <div className="stat-change positive">
+                ↑ 8% this month
+              </div>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-icon-wrapper" style={{ background: 'rgba(99, 102, 241, 0.15)' }}>
+              <span className="stat-icon">💬</span>
+            </div>
+            <div className="stat-content">
+              <h3 className="stat-number">{formatNumber(dashboardData.totalComments)}</h3>
+              <p className="stat-label">Comments</p>
+              <div className="stat-change positive">
+                ↑ 15% this month
+              </div>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-icon-wrapper" style={{ background: 'rgba(251, 191, 36, 0.15)' }}>
+              <span className="stat-icon">👁️</span>
+            </div>
+            <div className="stat-content">
+              <h3 className="stat-number">{formatNumber(dashboardData.totalViews)}</h3>
+              <p className="stat-label">Total Views</p>
+              <div className="stat-change positive">
+                ↑ 23% this month
+              </div>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-icon-wrapper" style={{ background: 'rgba(16, 185, 129, 0.15)' }}>
+              <span className="stat-icon">🔄</span>
+            </div>
+            <div className="stat-content">
+              <h3 className="stat-number">{formatNumber(dashboardData.totalShares)}</h3>
+              <p className="stat-label">Shares</p>
+              <div className="stat-change positive">
+                ↑ 5% this month
+              </div>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-icon-wrapper" style={{ background: 'rgba(168, 85, 247, 0.15)' }}>
+              <span className="stat-icon">🔖</span>
+            </div>
+            <div className="stat-content">
+              <h3 className="stat-number">{formatNumber(dashboardData.bookmarks)}</h3>
+              <p className="stat-label">Bookmarks</p>
+              <div className="stat-change positive">
+                ↑ 18% this month
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Grid */}
+        <div className="dashboard-grid">
+          {/* Activity Chart */}
+          <div className="dashboard-card chart-card">
+            <div className="card-header">
+              <h3>
+                <span className="card-icon">📈</span>
+                Activity
+              </h3>
+              <span className="card-badge">
+                {selectedTimeframe === "week" ? "This week" : 
+                 selectedTimeframe === "month" ? "This month" : 
+                 "This year"}
+              </span>
+            </div>
+            <div className="chart-container">
+              <div className="chart-bars">
+                {getActivityData.map((item, index) => {
+                  const value = item.ideas || 0;
+                  const height = getMaxValue > 0 ? (value / getMaxValue) * 100 : 0;
+                  const label = selectedTimeframe === "week" ? item.day : 
+                               selectedTimeframe === "month" ? item.day : 
+                               item.month;
+                  return (
+                    <div key={index} className="chart-bar-wrapper">
                       <div 
-                        className="project-main-fill" 
-                        style={{ width: `${project.progress}%`, background: project.color }}
+                        className="chart-bar" 
+                        style={{ height: `${height}%` }}
                       >
-                        <div className="progress-shine"></div>
+                        <span className="chart-bar-value">{value}</span>
+                      </div>
+                      <span className="chart-bar-label">{label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="chart-legend">
+              <span>📊 {getActivityData.reduce((sum, item) => sum + (item.ideas || 0), 0)} total ideas</span>
+              <span>❤️ {getActivityData.reduce((sum, item) => sum + (item.likes || 0), 0)} likes</span>
+              <span>💬 {getActivityData.reduce((sum, item) => sum + (item.comments || 0), 0)} comments</span>
+            </div>
+          </div>
+
+          {/* Top Idea */}
+          <div className="dashboard-card top-idea-card">
+            <div className="card-header">
+              <h3>
+                <span className="card-icon">🏆</span>
+                Top Idea
+              </h3>
+              <span className="card-badge">Most Liked</span>
+            </div>
+            {dashboardData.topIdea ? (
+              <div className="top-idea-content">
+                <div className="top-idea-icon">💡</div>
+                <div className="top-idea-info">
+                  <h4>{dashboardData.topIdea.title}</h4>
+                  <p>{dashboardData.topIdea.desc?.substring(0, 80)}...</p>
+                  <div className="top-idea-stats">
+                    <span>❤️ {dashboardData.topIdea.likes || 0}</span>
+                    <span>💬 {dashboardData.topIdea.comments?.length || 0}</span>
+                    <span>👁️ {dashboardData.topIdea.views || 0}</span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="empty-top-idea">
+                <span className="empty-icon">💭</span>
+                <p>No ideas yet. Post your first idea!</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Second Grid Row */}
+        <div className="dashboard-grid">
+          {/* Category Distribution */}
+          <div className="dashboard-card category-card">
+            <div className="card-header">
+              <h3>
+                <span className="card-icon">📂</span>
+                Category Distribution
+              </h3>
+            </div>
+            <div className="category-list">
+              {Object.keys(dashboardData.categoryDistribution).length > 0 ? (
+                Object.entries(dashboardData.categoryDistribution)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([category, count]) => {
+                    const percentage = (count / dashboardData.totalIdeas) * 100;
+                    const colors = {
+                      "AI & ML": "#8b5cf6",
+                      "Sustainability": "#34d399",
+                      "HealthTech": "#f87171",
+                      "Web3": "#ec4899",
+                      "Consumer Tech": "#fbbf24",
+                      "Productivity": "#60a5fa",
+                      "General": "#94a3b8"
+                    };
+                    const color = colors[category] || "#6366f1";
+                    return (
+                      <div key={category} className="category-item">
+                        <div className="category-info">
+                          <span className="category-name">{category}</span>
+                          <span className="category-count">{count} ideas</span>
+                        </div>
+                        <div className="category-bar">
+                          <div 
+                            className="category-fill" 
+                            style={{ 
+                              width: `${percentage}%`, 
+                              background: color 
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })
+              ) : (
+                <div className="empty-category">
+                  <span>📭</span>
+                  <p>No categories yet</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Recent Ideas */}
+          <div className="dashboard-card recent-card">
+            <div className="card-header">
+              <h3>
+                <span className="card-icon">🕐</span>
+                Recent Ideas
+              </h3>
+              <button 
+                className="view-all-btn"
+                onClick={() => navigate('/myideas')}
+              >
+                View All →
+              </button>
+            </div>
+            <div className="recent-list">
+              {dashboardData.recentIdeas.length > 0 ? (
+                dashboardData.recentIdeas.map((idea, index) => (
+                  <div 
+                    key={idea.id} 
+                    className="recent-item"
+                    onClick={() => navigate('/myideas')}
+                  >
+                    <span className="recent-icon">💡</span>
+                    <div className="recent-info">
+                      <h4>{idea.title}</h4>
+                      <div className="recent-meta">
+                        <span>❤️ {idea.likes || 0}</span>
+                        <span>💬 {idea.comments?.length || 0}</span>
+                        <span>📅 {new Date(idea.date || idea.createdAt).toLocaleDateString()}</span>
                       </div>
                     </div>
                   </div>
-                  <div className="project-tasks-section">
-                    <div className="tasks-header">
-                      <span>📋 Tasks</span>
-                      <span>{project.completed}/{project.tasks} Completed</span>
-                    </div>
-                    <div className="tasks-progress">
+                ))
+              ) : (
+                <div className="empty-recent">
+                  <span>📝</span>
+                  <p>No recent ideas</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Third Grid Row - Achievements & Tasks */}
+        <div className="dashboard-grid">
+          {/* Achievements */}
+          <div className="dashboard-card achievements-card">
+            <div className="card-header">
+              <h3>
+                <span className="card-icon">🏅</span>
+                Achievements
+              </h3>
+              <span className="card-badge">
+                {dashboardData.achievements.filter(a => a.unlocked).length}/{dashboardData.achievements.length}
+              </span>
+            </div>
+            <div className="achievements-grid">
+              {dashboardData.achievements.slice(0, 6).map((achievement) => (
+                <div 
+                  key={achievement.id} 
+                  className={`achievement-item ${achievement.unlocked ? 'unlocked' : 'locked'}`}
+                  onClick={() => {
+                    setSelectedAchievement(achievement);
+                    setShowAchievementModal(true);
+                  }}
+                >
+                  <div className="achievement-icon">{achievement.icon}</div>
+                  <div className="achievement-info">
+                    <h4>{achievement.title}</h4>
+                    <div className="achievement-progress">
                       <div 
-                        className="tasks-progress-fill" 
-                        style={{ width: `${(project.completed / project.tasks) * 100}%`, background: project.color }}
-                      ></div>
+                        className="progress-fill"
+                        style={{ 
+                          width: `${achievement.progress}%`,
+                          background: getProgressColor(achievement.progress)
+                        }}
+                      />
                     </div>
-                  </div>
-                  <button 
-                    className="view-project-btn" 
-                    style={{ borderColor: project.color, color: project.color }}
-                    onClick={() => handleViewProject(project)}
-                  >
-                    View Details →
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {activeTab === "learning" && (
-          <div className="learning-tab">
-            <div className="learning-header">
-              <h2>📚 Learning Journey</h2>
-              <p>Track your skill development and course progress</p>
-            </div>
-            <div className="learning-summary">
-              <div className="summary-card">
-                <div className="summary-icon">📚</div>
-                <div className="summary-info">
-                  <div className="summary-value">{learningGoals.length}</div>
-                  <div className="summary-label">Active Courses</div>
-                </div>
-              </div>
-              <div className="summary-card">
-                <div className="summary-icon">⏱️</div>
-                <div className="summary-info">
-                  <div className="summary-value">{learningGoals.reduce((sum, g) => sum + g.hours, 0)}</div>
-                  <div className="summary-label">Total Hours</div>
-                </div>
-              </div>
-              <div className="summary-card">
-                <div className="summary-icon">✅</div>
-                <div className="summary-info">
-                  <div className="summary-value">{learningGoals.reduce((sum, g) => sum + g.completed, 0)}</div>
-                  <div className="summary-label">Hours Completed</div>
-                </div>
-              </div>
-            </div>
-            <div className="learning-grid">
-              {learningGoals.map((goal, index) => (
-                <div key={goal.id} className="learning-card">
-                  <div className="learning-card-header">
-                    <h3>{goal.name}</h3>
-                    <span className="learning-progress-badge">{goal.progress}%</span>
-                  </div>
-                  <div className="learning-progress-bar">
-                    <div className="learning-progress-fill" style={{ width: `${goal.progress}%` }}></div>
-                  </div>
-                  <div className="learning-stats">
-                    <div className="stat-item">
-                      <span>📊 Progress</span>
-                      <span>{goal.progress}%</span>
-                    </div>
-                    <div className="stat-item">
-                      <span>⏱️ Hours</span>
-                      <span>{goal.completed}/{goal.hours}</span>
-                    </div>
+                    <span className="achievement-status">
+                      {achievement.unlocked ? '✅ Unlocked' : `${Math.round(achievement.progress)}%`}
+                    </span>
                   </div>
                 </div>
               ))}
             </div>
           </div>
-        )}
 
-        {activeTab === "goals" && (
-          <div className="goals-tab">
-            <div className="goals-header">
-              <h2>🎯 Your Goals & Milestones</h2>
-              <p>Track your progress towards achieving your targets</p>
+          {/* Tasks */}
+          <div className="dashboard-card tasks-card">
+            <div className="card-header">
+              <h3>
+                <span className="card-icon">✅</span>
+                Tasks
+              </h3>
+              <span className="card-badge">
+                {dashboardData.tasks.filter(t => t.completed).length}/{dashboardData.tasks.length}
+              </span>
             </div>
-            <div className="goals-grid">
-              {goals.map((goal, index) => {
-                const percentage = (goal.current / goal.target) * 100;
-                return (
-                  <div key={goal.id} className="goal-card">
-                    <div className="goal-header">
-                      <h3>{goal.title}</h3>
-                      <span className="goal-percentage">{Math.round(percentage)}%</span>
-                    </div>
-                    <div className="goal-progress-bar">
-                      <div className="goal-progress-fill" style={{ width: `${percentage}%` }}></div>
-                    </div>
-                    <div className="goal-stats">
-                      <div className="current">{goal.current.toLocaleString()} {goal.unit}</div>
-                      <div className="target">Target: {goal.target.toLocaleString()} {goal.unit}</div>
-                    </div>
-                    <div className="goal-remaining">
-                      {goal.target - goal.current > 0 ? (
-                        <span>🚀 {Math.ceil(goal.target - goal.current)} more to go!</span>
-                      ) : (
-                        <span>🎉 Goal achieved!</span>
-                      )}
-                    </div>
+            <div className="tasks-list">
+              {dashboardData.tasks.map((task) => (
+                <div key={task.id} className={`task-item ${task.completed ? 'completed' : ''}`}>
+                  <div className="task-check">
+                    {task.completed ? '✅' : '⬜'}
                   </div>
-                );
-              })}
-            </div>
-            <div className="achievement-banner">
-              <div className="achievement-icon">🏆</div>
-              <div className="achievement-text">
-                <h3>Congratulations!</h3>
-                <p>You've achieved 75% of your yearly goals. Keep up the great work!</p>
-              </div>
+                  <div className="task-info">
+                    <h4>{task.title}</h4>
+                    <span className="task-status">
+                      {task.completed ? 'Completed' : 'In Progress'}
+                    </span>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-        )}
+        </div>
+
+        {/* Notifications */}
+        <div className="dashboard-card notifications-card">
+          <div className="card-header">
+            <h3>
+              <span className="card-icon">🔔</span>
+              Notifications
+            </h3>
+            <button 
+              className="mark-read-btn"
+              onClick={() => showNotification("All notifications marked as read 📬", "info")}
+            >
+              Mark all read
+            </button>
+          </div>
+          <div className="notifications-list">
+            {dashboardData.notifications.length > 0 ? (
+              dashboardData.notifications.map((notif) => (
+                <div key={notif.id} className={`notification-item ${notif.read ? 'read' : 'unread'}`}>
+                  <div className={`notification-dot ${notif.type}`}></div>
+                  <div className="notification-content">
+                    <p>{notif.message}</p>
+                    <span className="notification-time">{notif.time}</span>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="empty-notifications">
+                <span>🔕</span>
+                <p>No notifications</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="quick-actions">
+          <h3>⚡ Quick Actions</h3>
+          <div className="actions-grid">
+            <button className="action-btn" onClick={() => navigate('/post')}>
+              <span className="action-icon">✍️</span>
+              <span>New Idea</span>
+            </button>
+            <button className="action-btn" onClick={() => navigate('/myideas')}>
+              <span className="action-icon">💡</span>
+              <span>My Ideas</span>
+            </button>
+            <button className="action-btn" onClick={() => navigate('/bookmark')}>
+              <span className="action-icon">🔖</span>
+              <span>Bookmarks</span>
+            </button>
+            <button className="action-btn" onClick={() => navigate('/profile')}>
+              <span className="action-icon">👤</span>
+              <span>Profile</span>
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Settings Modal */}
-      {showSettings && (
-        <div className="settings-modal-overlay">
-          <div className="settings-modal">
-            <div className="settings-header">
-              <h2>⚙️ Settings</h2>
-              <button className="close-settings" onClick={() => setShowSettings(false)}>✕</button>
-            </div>
-            <div className="settings-content">
-              <div className="setting-group">
-                <label>Email Notifications</label>
-                <div className="toggle-switch">
-                  <input type="checkbox" id="emailNotif" defaultChecked />
-                  <label htmlFor="emailNotif"></label>
+      {/* Achievement Modal */}
+      {showAchievementModal && selectedAchievement && (
+        <div className="modal-overlay" onClick={() => setShowAchievementModal(false)}>
+          <div className="achievement-modal" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setShowAchievementModal(false)}>✕</button>
+            <div className="modal-content">
+              <div className="modal-achievement-icon" style={{ 
+                fontSize: '72px',
+                opacity: selectedAchievement.unlocked ? 1 : 0.3
+              }}>
+                {selectedAchievement.icon}
+              </div>
+              <h2>{selectedAchievement.title}</h2>
+              <p>{selectedAchievement.description}</p>
+              <div className="modal-progress">
+                <div className="progress-label">
+                  <span>Progress</span>
+                  <span>{Math.round(selectedAchievement.progress)}%</span>
+                </div>
+                <div className="progress-bar">
+                  <div 
+                    className="progress-fill"
+                    style={{ 
+                      width: `${selectedAchievement.progress}%`,
+                      background: getProgressColor(selectedAchievement.progress)
+                    }}
+                  />
                 </div>
               </div>
-              <div className="setting-group">
-                <label>Push Notifications</label>
-                <div className="toggle-switch">
-                  <input type="checkbox" id="pushNotif" defaultChecked />
-                  <label htmlFor="pushNotif"></label>
-                </div>
+              <div className="modal-status">
+                {selectedAchievement.unlocked ? (
+                  <span className="status-unlocked">🎉 Achievement Unlocked!</span>
+                ) : (
+                  <span className="status-locked">🔒 Keep going to unlock this achievement</span>
+                )}
               </div>
-              <div className="setting-group">
-                <label>Private Profile</label>
-                <div className="toggle-switch">
-                  <input type="checkbox" id="privateProfile" />
-                  <label htmlFor="privateProfile"></label>
-                </div>
-              </div>
-            </div>
-            <div className="settings-footer">
-              <button className="save-settings" onClick={() => {
-                setShowSettings(false);
-                showNotification("Settings saved!", "success");
-              }}>Save Changes</button>
             </div>
           </div>
         </div>

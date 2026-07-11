@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import Navbar from "../components/NavBar";
 import "./Trending.css";
 
 const TrendingPage = () => {
@@ -206,9 +207,33 @@ const TrendingPage = () => {
         isBookmarked ? "Added to bookmarks! 🔖" : "Removed from bookmarks",
         "success"
       );
+      
+      // Dispatch event for bookmarks page
+      const idea = ideas.find(i => i.id === id);
+      if (isBookmarked && idea) {
+        window.dispatchEvent(new CustomEvent('bookmarkAdded', { 
+          detail: {
+            id: idea.id,
+            title: idea.title,
+            description: idea.desc,
+            category: idea.category,
+            date: idea.createdAt,
+            icon: idea.tag.split(' ')[0] || "💡",
+            tags: [idea.category],
+            author: idea.author.name,
+            views: idea.views,
+            isStarred: false
+          }
+        }));
+      } else {
+        window.dispatchEvent(new CustomEvent('bookmarkRemoved', { 
+          detail: { id } 
+        }));
+      }
+      
       return { ...prev, [id]: isBookmarked };
     });
-  }, [showNotification]);
+  }, [ideas, showNotification]);
 
   // Share idea
   const shareIdea = useCallback((id, title) => {
@@ -289,6 +314,9 @@ const TrendingPage = () => {
 
   return (
     <div className="trending-page">
+      {/* Navbar */}
+      <Navbar />
+
       {/* Toast Notification */}
       {showToast && (
         <div className={`toast toast-${showToast.type}`}>

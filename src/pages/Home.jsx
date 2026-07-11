@@ -9,48 +9,48 @@ const Home = () => {
   const location = useLocation();
   const { user, logout } = useAuth();
 
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [darkMode, setDarkMode] = useState(true);
   const [ideaText, setIdeaText] = useState("");
-  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
-  const [isTyping, setIsTyping] = useState(false);
   const [showToast, setShowToast] = useState(null);
+  const [showResult, setShowResult] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState(null);
+  const [isValidating, setIsValidating] = useState(false);
 
-  const ideaRef = useRef(null);
-  const howRef = useRef(null);
-  const sidebarRef = useRef(null);
   const dropdownRef = useRef(null);
+  const textareaRef = useRef(null);
 
-  // Show toast notification
   const showNotification = (message, type = "success") => {
     setShowToast({ message, type });
     setTimeout(() => setShowToast(null), 3000);
   };
 
-  // Close dropdown and sidebar when clicking outside
+  // Close dropdown on outside click
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setShowProfileDropdown(false);
-      }
-      if (sidebarOpen && sidebarRef.current && !sidebarRef.current.contains(event.target)) {
-        setSidebarOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [sidebarOpen]);
-
-  // Theme Logic
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("theme");
-    if (savedTheme) {
-      setDarkMode(savedTheme === "dark");
-    }
   }, []);
 
+  // Load saved theme
   useEffect(() => {
-    if (darkMode) {
+    const savedTheme = localStorage.getItem("theme") || "dark";
+    const isDark = savedTheme === "dark";
+    setDarkMode(isDark);
+    document.documentElement.classList.toggle("dark", isDark);
+    document.documentElement.classList.toggle("light", !isDark);
+  }, []);
+
+  // Theme Toggle Handler
+  const toggleTheme = () => {
+    const newMode = !darkMode;
+    setDarkMode(newMode);
+    
+    if (newMode) {
       document.documentElement.classList.add("dark");
       document.documentElement.classList.remove("light");
       localStorage.setItem("theme", "dark");
@@ -59,347 +59,269 @@ const Home = () => {
       document.documentElement.classList.remove("dark");
       localStorage.setItem("theme", "light");
     }
-  }, [darkMode]);
-
-  const scrollToIdea = () => {
-    ideaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
-  const scrollToHow = () => {
-    howRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
-  const handleValidateIdea = () => {
+  const handleValidateIdea = async () => {
     if (ideaText.trim().length < 15) {
       showNotification("❌ Please describe your idea in at least 15 characters.", "error");
       return;
     }
-    showNotification("🎉 Idea submitted successfully for AI Validation!", "success");
+
+    setIsValidating(true);
+
+    // Simulate AI processing
+    await new Promise(resolve => setTimeout(resolve, 1800));
+
+    const result = {
+      score: Math.floor(Math.random() * 28) + 72,
+      title: "AI Viability Analysis",
+      summary: "Your idea shows strong market potential with excellent scalability.",
+      strengths: ["Innovative approach", "Clear problem-solution fit", "Scalable business model", "Strong target audience"],
+      weaknesses: ["Moderate competition", "Initial marketing investment needed"],
+      recommendation: "Highly recommended to move forward with MVP development."
+    };
+
+    setAnalysisResult(result);
+    setShowResult(true);
+    setIsValidating(false);
+    showNotification("🎉 AI Analysis Complete! Your idea looks promising.", "success");
     setIdeaText("");
-    setIsTyping(false);
   };
 
   const handleLogout = () => {
     logout();
     showNotification("✅ Logged out successfully!", "success");
-    setTimeout(() => navigate("/signin"), 1000);
+    setTimeout(() => navigate("/signin"), 800);
   };
 
-  // Menu items for sidebar
-  const menuItems = [
-    { path: "/home", icon: "🏠", label: "Home" },
-    { path: "/trending", icon: "📈", label: "Trending" },
-    { path: "/myideas", icon: "💡", label: "My Ideas" },
-    { path: "/bookmark", icon: "🔖", label: "Bookmarks" },
-    { path: "/dashboard", icon: "📊", label: "Dashboard" },
-    { path: "/socialhub", icon: "🌐", label: "Social Hub" },
-    { path: "/profile", icon: "👤", label: "Profile" },
-    { path: "/settings", icon: "⚙️", label: "Settings" },
-  ];
-
-  // Navigation items for navbar
   const navItems = [
-    { path: "/trending", icon: "📈", label: "Trending" },
-    { path: "/myideas", icon: "💡", label: "My Ideas" },
-    { path: "/dashboard", icon: "📊", label: "Dashboard" },
-    { path: "/socialhub", icon: "🌐", label: "Social Hub" },
-    { path: "/bookmark", icon: "🔖", label: "Bookmarks" },
+    { label: "Home", path: "/home", icon: "🏠" },
+    { label: "Dashboard", path: "/dashboard", icon: "📊" },
+    { label: "My Ideas", path: "/myideas", icon: "💡" },
+    { label: "Trending", path: "/trending", icon: "🔥" },
+    { label: "Bookmarks", path: "/bookmark", icon: "🔖" },
+    { label: "Social Hub", path: "/socialhub", icon: "🌐" },
   ];
 
   return (
     <div className="home">
-      {/* Toast Notification */}
       {showToast && (
         <div className={`toast toast-${showToast.type}`}>
-          <span className="toast-icon">
-            {showToast.type === "success" ? "✓" : showToast.type === "error" ? "⚠" : "ℹ"}
-          </span>
-          <span>{showToast.message}</span>
-          <button className="toast-close" onClick={() => setShowToast(null)}>×</button>
+          {showToast.message}
         </div>
       )}
 
-      {/* Sidebar */}
-      <div ref={sidebarRef} className={`sidebar ${sidebarOpen ? "show" : ""}`}>
-        <div className="sidebar-header">
-          <div className="logo-box">🚀</div>
-          {sidebarOpen && <h2>IdeaVault</h2>}
-        </div>
-
-        <ul className="menu">
-          {menuItems.map((item) => (
-            <li
-              key={item.path}
-              className={location.pathname === item.path ? "active" : ""}
-              onClick={() => {
-                navigate(item.path);
-                setSidebarOpen(false);
-              }}
-              title={item.label}
-            >
-              <span className="menu-icon">{item.icon}</span>
-              {sidebarOpen && <span className="menu-text">{item.label}</span>}
-            </li>
-          ))}
-        </ul>
-
-        {sidebarOpen && (
-          <div className="sidebar-footer">
-            <button className="post-btn" onClick={() => { navigate("/post"); setSidebarOpen(false); }}>
-              ⚡ Post an Idea
-            </button>
+      <nav className="top-navbar">
+        <div className="nav-container">
+          <div className="logo" onClick={() => navigate("/home")}>
+            <span className="logo-icon">🚀</span>
+            <span className="logo-text">IdeaVault</span>
           </div>
-        )}
-      </div>
 
-      {/* Overlay */}
-      {sidebarOpen && <div className="overlay" onClick={() => setSidebarOpen(false)} />}
-
-      {/* Navbar */}
-      <nav className="navbar">
-        <div className="nav-left">
-          <button className="menu-btn" onClick={() => setSidebarOpen(true)}>☰</button>
-          <h2>IdeaVault</h2>
-        </div>
-
-        <div className="nav-links">
-          {navItems.map((item) => (
-            <button
-              key={item.path}
-              className={`nav-link ${location.pathname === item.path ? "active" : ""}`}
-              onClick={() => navigate(item.path)}
-              title={item.label}
-            >
-              <span className="nav-link-icon">{item.icon}</span>
-              <span className="nav-link-text">{item.label}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="nav-center">
-          <div className="search-box">
-            <input type="text" placeholder="Search ideas..." />
-            <span>🔍</span>
+          <div className="nav-menu">
+            {navItems.map((item) => (
+              <div
+                key={item.path}
+                className={`nav-link ${location.pathname === item.path ? "active" : ""}`}
+                onClick={() => navigate(item.path)}
+              >
+                <span className="nav-icon">{item.icon}</span>
+                <span className="nav-label">{item.label}</span>
+              </div>
+            ))}
           </div>
-        </div>
 
-        <div className="nav-right">
-          <button onClick={() => setDarkMode(!darkMode)} className="toggle" title="Toggle Theme">
-            {darkMode ? "☀️" : "🌙"}
-          </button>
-
-          <div className="profile-container" ref={dropdownRef}>
-            <button className="profile-btn" onClick={() => setShowProfileDropdown(!showProfileDropdown)}>
-              <div className="avatar">{user?.name?.charAt(0) || "P"}</div>
+          <div className="nav-right">
+            {/* Theme Toggle Button */}
+            <button 
+              className="theme-toggle" 
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            >
+              <span className={`theme-icon ${darkMode ? "sun" : "moon"}`}>
+                {darkMode ? "☀️" : "🌙"}
+              </span>
             </button>
 
-            {showProfileDropdown && (
-              <div className="profile-dropdown">
-                <div className="profile-header">
-                  <div className="avatar-big">{user?.name?.charAt(0) || "P"}</div>
-                  <div>
-                    <h4>{user?.name || "Prasanna"}</h4>
-                    <p>{user?.email || "prasanna@gmail.com"}</p>
+            {/* Profile Dropdown */}
+            <div className="profile-container" ref={dropdownRef}>
+              <button 
+                className="profile-btn" 
+                onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+              >
+                <div className="avatar">
+                  {user?.name?.charAt(0)?.toUpperCase() || "P"}
+                </div>
+              </button>
+
+              {showProfileDropdown && (
+                <div className="profile-dropdown">
+                  <div className="profile-header">
+                    <div className="avatar-big">
+                      {user?.name?.charAt(0)?.toUpperCase() || "P"}
+                    </div>
+                    <div className="user-info">
+                      <h4>{user?.name || "Prasanna"}</h4>
+                      <p>{user?.email || "prasanna@gmail.com"}</p>
+                    </div>
+                  </div>
+                  <div className="dropdown-item" onClick={() => { navigate("/profile"); setShowProfileDropdown(false); }}>
+                    👤 My Profile
+                  </div>
+                  <div className="dropdown-item" onClick={() => { navigate("/settings"); setShowProfileDropdown(false); }}>
+                    ⚙️ Settings
+                  </div>
+                  <div className="dropdown-item logout" onClick={handleLogout}>
+                    Sign Out
                   </div>
                 </div>
-
-                <div className="dropdown-items">
-                  <div onClick={() => { navigate("/profile"); setShowProfileDropdown(false); }}>👤 My Profile</div>
-                  <div onClick={() => { navigate("/settings"); setShowProfileDropdown(false); }}>⚙️ Settings</div>
-                  <div onClick={() => { navigate("/myideas"); setShowProfileDropdown(false); }}>💡 My Ideas</div>
-                  <div onClick={() => { navigate("/bookmark"); setShowProfileDropdown(false); }}>🔖 Bookmarks</div>
-                  <div onClick={() => { navigate("/dashboard"); setShowProfileDropdown(false); }}>📊 Dashboard</div>
-                  <div onClick={() => { navigate("/socialhub"); setShowProfileDropdown(false); }}>🌐 Social Hub</div>
-                </div>
-
-                <div className="dropdown-footer">
-                  <div className="logout" onClick={handleLogout}>Sign out</div>
-                </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </nav>
 
-      {/* Main Content */}
-      <main className="main-content">
-        {/* Hero Section */}
-        <section className="hero-section">
-          <div className="hero-container">
-            <div className="hero-badge">
-              <span className="badge-dot"></span>
-              AI-POWERED VALIDATION
+      {/* Hero Section with Background */}
+      <section className="hero">
+        <div className="hero-bg" />
+        <div className="hero-content">
+          <h1 className="hero-title">
+            Know if your idea will <span className="highlight">fly</span><br />
+            before you build.
+          </h1>
+          <p className="hero-subtitle">
+            Paste your idea. Get a Viability Score in 60 seconds.<br />
+            Stop burning runway on the wrong thing.
+          </p>
+
+          <div className="hero-buttons">
+            <button 
+              className="btn-primary" 
+              onClick={() => document.getElementById("validate").scrollIntoView({ behavior: "smooth" })}
+            >
+              Validate my idea free →
+            </button>
+            <button 
+              className="btn-secondary" 
+              onClick={() => document.getElementById("how").scrollIntoView({ behavior: "smooth" })}
+            >
+              See how it works
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Stats Bar */}
+      <div className="stats-bar">
+        <div className="stat-item">
+          <h3>47</h3>
+          <p>Dimensions Analyzed</p>
+        </div>
+        <div className="stat-item">
+          <h3>60s</h3>
+          <p>Instant Results</p>
+        </div>
+        <div className="stat-item">
+          <h3>$0</h3>
+          <p>No Credit Card Required</p>
+        </div>
+      </div>
+
+      {/* Idea Validation Section */}
+      <section id="validate" className="validate-section">
+        <div className="container">
+          <h2 className="section-title">Test Your Idea Now</h2>
+          <div className="idea-box">
+            <textarea
+              ref={textareaRef}
+              placeholder="Describe your startup idea in detail... (The more context you give, the better the analysis)"
+              value={ideaText}
+              onChange={(e) => setIdeaText(e.target.value)}
+            />
+            <button 
+              className="validate-btn" 
+              onClick={handleValidateIdea}
+              disabled={ideaText.trim().length < 15 || isValidating}
+            >
+              {isValidating ? (
+                <>Analyzing with AI <span className="loading-dots">...</span></>
+              ) : (
+                "Get AI Validation"
+              )}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* AI Result Section */}
+      {showResult && analysisResult && (
+        <section className="result-section">
+          <div className="result-container">
+            <div className="result-header">
+              <h2>🎯 AI Analysis Result</h2>
+              <button className="close-btn" onClick={() => setShowResult(false)}>✕</button>
             </div>
-            <h1 className="hero-title">
-              Know if your <span className="gradient-text">idea will fly</span>
-            </h1>
-            <p className="hero-description">
-              Get instant AI-powered validation for your startup ideas. Stop wasting time 
-              on concepts that won't work. Start building what matters.
+
+            <div className="score-circle">
+              <div className="score-inner">
+                <span className="score">{analysisResult.score}</span>
+                <span className="score-label">Viability</span>
+              </div>
+            </div>
+
+            <h3>{analysisResult.title}</h3>
+            <p className="summary">{analysisResult.summary}</p>
+
+            <div className="analysis-grid">
+              <div className="analysis-card strengths">
+                <h4>✅ Strengths</h4>
+                <ul>
+                  {analysisResult.strengths.map((s, i) => (
+                    <li key={i}>• {s}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="analysis-card weaknesses">
+                <h4>⚠️ Areas to Improve</h4>
+                <ul>
+                  {analysisResult.weaknesses.map((w, i) => (
+                    <li key={i}>• {w}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <p className="recommendation">
+              <strong>Recommendation:</strong> {analysisResult.recommendation}
             </p>
-            <div className="hero-buttons">
-              <button className="btn-primary" onClick={scrollToIdea}>
-                Validate My Idea
-                <svg className="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M5 12h14M12 5l7 7-7 7"/>
-                </svg>
-              </button>
-              <button className="btn-secondary" onClick={scrollToHow}>
-                How It Works
-              </button>
-            </div>
-            <div className="hero-stats">
-              <div className="hero-stat">
-                <span className="stat-number">98%</span>
-                <span className="stat-label">Accuracy Rate</span>
-              </div>
-              <div className="hero-stat">
-                <span className="stat-number">60s</span>
-                <span className="stat-label">Quick Analysis</span>
-              </div>
-              <div className="hero-stat">
-                <span className="stat-number">10K+</span>
-                <span className="stat-label">Ideas Validated</span>
-              </div>
-            </div>
-          </div>
-        </section>
 
-        {/* Stats Section */}
-        <section className="stats-section">
-          <div className="stats-container">
-            <div className="stat-card">
-              <div className="stat-icon">🎯</div>
-              <div className="stat-info">
-                <h3>47+</h3>
-                <p>Dimensions Analyzed</p>
-              </div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-icon">⚡</div>
-              <div className="stat-info">
-                <h3>60s</h3>
-                <p>Instant Results</p>
-              </div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-icon">💰</div>
-              <div className="stat-info">
-                <h3>Free</h3>
-                <p>No Credit Card Required</p>
-              </div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-icon">🌍</div>
-              <div className="stat-info">
-                <h3>10K+</h3>
-                <p>Happy Innovators</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* How It Works Section */}
-        <section className="how-section" ref={howRef}>
-          <div className="section-header">
-            <span className="section-badge">Process</span>
-            <h2>How It Works</h2>
-            <p>Three simple steps to validate your idea</p>
-          </div>
-          <div className="how-grid">
-            <div className="how-card">
-              <div className="how-card-number">01</div>
-              <div className="how-card-icon">📝</div>
-              <h3>Enter Your Idea</h3>
-              <p>Describe your startup idea in detail. The more context, the better the analysis.</p>
-            </div>
-            <div className="how-card">
-              <div className="how-card-number">02</div>
-              <div className="how-card-icon">🤖</div>
-              <h3>AI Analysis</h3>
-              <p>Our AI evaluates your idea across 47+ dimensions including market fit and competition.</p>
-            </div>
-            <div className="how-card">
-              <div className="how-card-number">03</div>
-              <div className="how-card-icon">📊</div>
-              <h3>Get Results</h3>
-              <p>Receive a detailed viability score with actionable insights and recommendations.</p>
-            </div>
-          </div>
-        </section>
-
-        {/* What We Validate Section */}
-        <section className="validate-section">
-          <div className="section-header">
-            <span className="section-badge">Metrics</span>
-            <h2>What We Validate</h2>
-            <p>Comprehensive analysis across key dimensions</p>
-          </div>
-          <div className="validate-grid">
-            <div className="validate-card"><span className="validate-icon">💡</span><h4>Idea Strength</h4><p>Originality & Innovation</p></div>
-            <div className="validate-card"><span className="validate-icon">📈</span><h4>Market Demand</h4><p>Target Market Size</p></div>
-            <div className="validate-card"><span className="validate-icon">💰</span><h4>Monetization</h4><p>Revenue Potential</p></div>
-            <div className="validate-card"><span className="validate-icon">⚔️</span><h4>Competition</h4><p>Market Competition</p></div>
-            <div className="validate-card"><span className="validate-icon">👥</span><h4>Target Users</h4><p>User Persona Fit</p></div>
-            <div className="validate-card"><span className="validate-icon">🚀</span><h4>Growth Potential</h4><p>Scalability</p></div>
-          </div>
-        </section>
-
-        {/* Idea Input Section */}
-        <section className="idea-section" ref={ideaRef}>
-          <div className="idea-container">
-            <div className="idea-content">
-              <span className="idea-badge">Ready to Validate?</span>
-              <h2>Test Your Idea Now</h2>
-              <p>Get your viability score in under 60 seconds</p>
-              <div className="idea-input-wrapper">
-                <textarea
-                  className={`idea-textarea ${isTyping ? 'typing' : ''}`}
-                  placeholder="Describe your startup idea in detail..."
-                  value={ideaText}
-                  onChange={(e) => {
-                    setIdeaText(e.target.value);
-                    setIsTyping(e.target.value.length > 0);
-                  }}
-                  onFocus={() => setIsTyping(true)}
-                />
-                <button 
-                  className="validate-submit-btn"
-                  onClick={handleValidateIdea}
-                  disabled={ideaText.trim().length < 15}
-                >
-                  <span>Get AI Validation</span>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M5 12h14M12 5l7 7-7 7"/>
-                  </svg>
-                </button>
-                {ideaText.length > 0 && (
-                  <div className="char-counter">
-                    {ideaText.length}/2000 characters
-                    {ideaText.length < 15 && ideaText.length > 0 && (
-                      <span className="char-warning"> (Minimum 15 characters)</span>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* CTA Section */}
-        <section className="cta-section">
-          <div className="cta-container">
-            <h2>Ready to Build Something Great?</h2>
-            <p>Join thousands of innovators who validated their ideas with us</p>
-            <button className="cta-button" onClick={() => navigate("/post")}>
-              Start Your Journey
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M5 12h14M12 5l7 7-7 7"/>
-              </svg>
+            <button className="btn-primary" onClick={() => setShowResult(false)}>
+              Analyze Another Idea
             </button>
           </div>
         </section>
-      </main>
+      )}
+
+      {/* How It Works */}
+      <section id="how" className="how-section">
+        <div className="container">
+          <h2 className="section-title">How It Works</h2>
+          <div className="how-grid">
+            {[
+              { num: "01", title: "Describe Your Idea", desc: "Write your startup idea in detail. More context = better analysis." },
+              { num: "02", title: "AI Deep Analysis", desc: "Our AI evaluates your idea across 47+ dimensions including market fit, competition, scalability, and more." },
+              { num: "03", title: "Get Results Instantly", desc: "Receive a detailed viability score, strengths, weaknesses, and clear recommendations." }
+            ].map((step, index) => (
+              <div key={index} className="how-card">
+                <div className="number">{step.num}</div>
+                <h3>{step.title}</h3>
+                <p>{step.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 };

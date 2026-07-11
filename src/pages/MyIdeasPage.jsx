@@ -1,12 +1,12 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import Navbar from "../components/NavBar";
 import "./MyIdea.css";
 
 const MyIdeasPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("All");
   const [filterCategory, setFilterCategory] = useState("All");
@@ -17,90 +17,9 @@ const MyIdeasPage = () => {
   const [showAddForm, setShowAddForm] = useState(false);
   const [animateCard, setAnimateCard] = useState(null);
   const [commentInputs, setCommentInputs] = useState({});
-  const sidebarRef = useRef(null);
 
-  const [ideas, setIdeas] = useState([
-    {
-      id: 1,
-      title: "AI Resume Analyzer",
-      desc: "Intelligent resume scanner with ATS scoring, keyword optimization, and personalized improvement suggestions. Get instant feedback on your resume's chances of passing automated screening systems.",
-      category: "AI & ML",
-      status: "Launched",
-      likes: 124,
-      comments: [],
-      shares: 12,
-      date: "2026-03-28",
-      tags: ["AI", "Career", "SaaS"],
-      progress: 100,
-      views: 1240,
-      author: "Prasanna Kamireddi",
-      resharedBy: []
-    },
-    {
-      id: 2,
-      title: "Food Waste Reduction Platform",
-      desc: "Real-time platform connecting restaurants with NGOs to redistribute surplus food. Help reduce food waste while feeding those in need.",
-      category: "Sustainability",
-      status: "In Progress",
-      likes: 89,
-      comments: [],
-      shares: 8,
-      date: "2026-04-01",
-      tags: ["Social Impact", "Mobile"],
-      progress: 65,
-      views: 890,
-      author: "Prasanna Kamireddi",
-      resharedBy: []
-    },
-    {
-      id: 3,
-      title: "Smart Fridge Inventory AI",
-      desc: "AI-powered fridge camera that tracks expiry dates and suggests recipes. Never waste food again with smart inventory management.",
-      category: "Consumer Tech",
-      status: "Draft",
-      likes: 67,
-      comments: [],
-      shares: 4,
-      date: "2026-04-05",
-      tags: ["IoT", "AI", "FoodTech"],
-      progress: 30,
-      views: 456,
-      author: "Prasanna Kamireddi",
-      resharedBy: []
-    },
-    {
-      id: 4,
-      title: "Decentralized Freelance Marketplace",
-      desc: "Blockchain-based platform with smart contracts for instant payments. No more payment delays or disputes.",
-      category: "Web3",
-      status: "Launched",
-      likes: 203,
-      comments: [],
-      shares: 28,
-      date: "2026-02-15",
-      tags: ["Blockchain", "Freelance"],
-      progress: 100,
-      views: 3420,
-      author: "Prasanna Kamireddi",
-      resharedBy: []
-    },
-    {
-      id: 5,
-      title: "Mental Health Journal with AI Insights",
-      desc: "Private journaling app that detects patterns and gives wellness suggestions. Your mental health companion.",
-      category: "HealthTech",
-      status: "In Progress",
-      likes: 156,
-      comments: [],
-      shares: 19,
-      date: "2026-03-10",
-      tags: ["Mental Health", "AI"],
-      progress: 75,
-      views: 2100,
-      author: "Prasanna Kamireddi",
-      resharedBy: []
-    }
-  ]);
+  // Start with empty ideas array - only user posted ideas will appear
+  const [ideas, setIdeas] = useState([]);
 
   const [newIdea, setNewIdea] = useState({
     title: "",
@@ -111,25 +30,13 @@ const MyIdeasPage = () => {
 
   const [tagInput, setTagInput] = useState("");
 
-  // Close sidebar when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (sidebarOpen && sidebarRef.current && !sidebarRef.current.contains(event.target)) {
-        setSidebarOpen(false);
-      }
-    };
-    
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [sidebarOpen]);
-
   // Show toast notification
   const showNotification = useCallback((message, type = "success") => {
     setShowToast({ message, type });
     setTimeout(() => setShowToast(null), 3000);
   }, []);
 
-  // Load ideas from localStorage and listen for new ideas
+  // Load ideas from localStorage
   useEffect(() => {
     const loadIdeas = () => {
       const storedIdeas = localStorage.getItem("userIdeas");
@@ -151,14 +58,7 @@ const MyIdeasPage = () => {
           author: idea.author || "Prasanna Kamireddi",
           resharedBy: idea.resharedBy || []
         }));
-
-        const existingIds = new Set(ideas.map(i => i.id));
-        const newIdeas = formattedIdeas.filter(idea => !existingIds.has(idea.id));
-
-        if (newIdeas.length > 0) {
-          setIdeas(prev => [...newIdeas, ...prev]);
-          showNotification(`${newIdeas.length} new idea(s) loaded!`, "success");
-        }
+        setIdeas(formattedIdeas);
       }
     };
 
@@ -415,7 +315,6 @@ const MyIdeasPage = () => {
   useEffect(() => {
     const handleEsc = (e) => {
       if (e.key === 'Escape') {
-        setSidebarOpen(false);
         setShowAddForm(false);
       }
     };
@@ -423,13 +322,11 @@ const MyIdeasPage = () => {
     return () => document.removeEventListener('keydown', handleEsc);
   }, []);
 
-  // Close sidebar on route change
-  useEffect(() => {
-    setSidebarOpen(false);
-  }, [location.pathname]);
-
   return (
     <div className="ideas-page">
+      {/* Navbar */}
+      <Navbar />
+
       {/* Toast Notification */}
       {showToast && (
         <div className={`toast toast-${showToast.type}`}>
@@ -440,65 +337,9 @@ const MyIdeasPage = () => {
         </div>
       )}
 
-      {/* SIDEBAR */}
-      <div ref={sidebarRef} className={`sidebar ${sidebarOpen ? "show" : ""}`}>
-        <div className="sidebar-header">
-          <div className="logo-animation">
-            <h2>🚀 IdeaVault</h2>
-          </div>
-          <p className="tagline">Where Ideas Become Reality</p>
-        </div>
-
-        <ul className="nav-menu">
-          <li onClick={() => { navigate("/home"); setSidebarOpen(false); }}>
-            <span className="nav-icon">🏠</span>
-            <span>Home</span>
-          </li>
-          <li onClick={() => { navigate("/trending"); setSidebarOpen(false); }}>
-            <span className="nav-icon">📈</span>
-            <span>Trending</span>
-          </li>
-          <li 
-            className="active"
-            onClick={() => { navigate("/myideas"); setSidebarOpen(false); }}
-          >
-            <span className="nav-icon">💡</span>
-            <span>My Ideas</span>
-          </li>
-          <li onClick={() => { navigate("/bookmark"); setSidebarOpen(false); }}>
-            <span className="nav-icon">🔖</span>
-            <span>Bookmarks</span>
-          </li>
-          <li onClick={() => { navigate("/profile"); setSidebarOpen(false); }}>
-            <span className="nav-icon">👤</span>
-            <span>Profile</span>
-          </li>
-        </ul>
-
-        <div className="sidebar-footer">
-          <div className="footer-stats">
-            <div className="stat">
-              <span className="stat-value">{ideas.length}</span>
-              <span className="stat-label">Ideas</span>
-            </div>
-            <div className="stat">
-              <span className="stat-value">{ideas.reduce((sum, i) => sum + i.likes, 0)}</span>
-              <span className="stat-label">Likes</span>
-            </div>
-          </div>
-          <p>© 2026 IdeaVault</p>
-        </div>
-      </div>
-
-      {/* OVERLAY */}
-      {sidebarOpen && <div className="overlay" onClick={() => setSidebarOpen(false)} />}
-
       {/* MAIN CONTENT */}
-      <div className="main">
+      <div className="main" style={{ marginTop: '70px' }}>
         <div className="topbar">
-          <button className="menu-btn" onClick={() => setSidebarOpen(true)}>
-            <span>☰</span>
-          </button>
           <div className="topbar-title">
             <h1>My Ideas</h1>
             <p className="idea-count">{filteredIdeas.length} ideas</p>
@@ -510,7 +351,7 @@ const MyIdeasPage = () => {
           </div>
         </div>
 
-        {/* Stats Bar */}
+        {/* Stats Bar - All zero initially */}
         <div className="stats-bar">
           <div className="stat-card">
             <div className="stat-icon">💡</div>
@@ -709,7 +550,6 @@ const MyIdeasPage = () => {
                     {idea.category}
                   </span>
                 </div>
-                {/* REMOVED: like and delete buttons from top */}
               </div>
 
               <div className="idea-content" onClick={() => toggleExpand(idea.id)}>
@@ -823,14 +663,10 @@ const MyIdeasPage = () => {
           {filteredIdeas.length === 0 && (
             <div className="empty-state">
               <div className="empty-icon">💭</div>
-              <h3>No ideas found</h3>
-              <p>Try changing your search or filters</p>
-              <button className="reset-btn" onClick={() => {
-                setSearchTerm("");
-                setFilterStatus("All");
-                setFilterCategory("All");
-              }}>
-                Clear all filters
+              <h3>No ideas yet</h3>
+              <p>Share your first brilliant idea!</p>
+              <button className="reset-btn" onClick={() => setShowAddForm(true)}>
+                ✨ Create New Idea
               </button>
             </div>
           )}

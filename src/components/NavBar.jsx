@@ -1,115 +1,266 @@
-// src/components/NavBar.jsx
-import React from "react";
+// src/components/Navbar.jsx
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import "./NavBar.css";
 
-const Navbar = ({
-  onMenuClick,
-  darkMode,
-  onThemeToggle,
-  showProfileDropdown,
-  onProfileDropdownToggle,
-  dropdownRef,
-  navigate,
-}) => {
+const Navbar = () => {
+  const navigate = useNavigate();
   const location = useLocation();
+  const { user, logout } = useAuth();
+  
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+  const [darkMode, setDarkMode] = useState(true);
+  const [showToast, setShowToast] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showSearch, setShowSearch] = useState(false);
 
+  const dropdownRef = useRef(null);
+  const searchRef = useRef(null);
+
+  // Navigation items
   const navItems = [
-    { path: "/trending", icon: "📈", label: "Trending" },
-    { path: "/myideas", icon: "💡", label: "My Ideas" },
-    { path: "/dashboard", icon: "📊", label: "Dashboard" },
-    { path: "/socialhub", icon: "🌐", label: "Social Hub" },
-    { path: "/bookmark", icon: "🔖", label: "Bookmarks" },
+    { label: "Home", path: "/home", icon: "🏠" },
+    { label: "Dashboard", path: "/dashboard", icon: "📊" },
+    { label: "My Ideas", path: "/myideas", icon: "💡" },
+    { label: "Trending", path: "/trending", icon: "🔥" },
+    { label: "Bookmarks", path: "/bookmark", icon: "🔖" },
+    { label: "Social Hub", path: "/socialhub", icon: "🌐" },
   ];
 
-  const isActive = (path) => {
-    return location.pathname === path;
+  // Show toast notification
+  const showNotification = (message, type = "success") => {
+    setShowToast({ message, type });
+    setTimeout(() => setShowToast(null), 3000);
+  };
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setShowProfileDropdown(false);
+      }
+      if (searchRef.current && !searchRef.current.contains(e.target)) {
+        setShowSearch(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Load saved theme
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("theme") || "dark";
+    const isDark = savedTheme === "dark";
+    setDarkMode(isDark);
+    document.documentElement.classList.toggle("dark", isDark);
+    document.documentElement.classList.toggle("light", !isDark);
+  }, []);
+
+  // Theme Toggle Handler
+  const toggleTheme = () => {
+    const newMode = !darkMode;
+    setDarkMode(newMode);
+    
+    if (newMode) {
+      document.documentElement.classList.add("dark");
+      document.documentElement.classList.remove("light");
+      localStorage.setItem("theme", "dark");
+    } else {
+      document.documentElement.classList.add("light");
+      document.documentElement.classList.remove("dark");
+      localStorage.setItem("theme", "light");
+    }
+    showNotification(`${newMode ? "Dark" : "Light"} mode activated!`, "info");
+  };
+
+  const handleLogout = () => {
+    logout();
+    showNotification("✅ Logged out successfully!", "success");
+    setTimeout(() => navigate("/signin"), 800);
+  };
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/search?q=${encodeURIComponent(searchQuery)}`);
+      setSearchQuery("");
+      setShowSearch(false);
+      showNotification(`Searching for: ${searchQuery}`, "info");
+    }
+  };
+
+  const getInitials = (name) => {
+    return name?.charAt(0)?.toUpperCase() || "U";
   };
 
   return (
-    <nav className="navbar fixed-navbar">
-      <div className="nav-left">
-        <button className="menu-btn" onClick={onMenuClick}>
-          ☰
-        </button>
-        <h2>IdeaVault</h2>
-      </div>
-
-      <div className="nav-links">
-        {navItems.map((item) => (
-          <button
-            key={item.path}
-            className={`nav-link ${isActive(item.path) ? "active" : ""}`}
-            onClick={() => navigate(item.path)}
-            title={item.label}
-          >
-            <span className="nav-link-icon">{item.icon}</span>
-            <span className="nav-link-text">{item.label}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="nav-center">
-        <div className="search-box">
-          <input type="text" placeholder="Search ideas..." />
-          <span>🔍</span>
+    <>
+      {/* Toast Notification */}
+      {showToast && (
+        <div className={`navbar-toast toast-${showToast.type}`}>
+          <span className="toast-icon">
+            {showToast.type === "success" ? "✓" : showToast.type === "info" ? "ℹ" : "⚠"}
+          </span>
+          <span>{showToast.message}</span>
         </div>
-      </div>
+      )}
 
-      <div className="nav-right">
-        {/* Theme Toggle */}
-        <button onClick={onThemeToggle} className="toggle" title="Toggle Theme">
-          {darkMode ? "☀️" : "🌙"}
-        </button>
-
-        {/* Profile Icon with Dropdown */}
-        <div className="profile-container" ref={dropdownRef}>
-          <button className="profile-btn" onClick={onProfileDropdownToggle}>
-            <div className="avatar">P</div>
-          </button>
-
-          {showProfileDropdown && (
-            <div className="profile-dropdown">
-              <div className="profile-header">
-                <div className="avatar-big">P</div>
-                <div>
-                  <h4>Prasanna</h4>
-                  <p>prasanna@gmail.com</p>
-                </div>
-              </div>
-
-              <div className="dropdown-items">
-                <div onClick={() => { navigate("/profile"); onProfileDropdownToggle(); }}>
-                  👤 My Profile
-                </div>
-                <div onClick={() => { navigate("/settings"); onProfileDropdownToggle(); }}>
-                  ⚙️ Settings
-                </div>
-                <div onClick={() => { navigate("/myideas"); onProfileDropdownToggle(); }}>
-                  💡 My Ideas
-                </div>
-                <div onClick={() => { navigate("/bookmark"); onProfileDropdownToggle(); }}>
-                  🔖 Bookmarks
-                </div>
-                <div onClick={() => { navigate("/dashboard"); onProfileDropdownToggle(); }}>
-                  📊 Dashboard
-                </div>
-                <div onClick={() => { navigate("/socialhub"); onProfileDropdownToggle(); }}>
-                  🌐 Social Hub
-                </div>
-              </div>
-
-              <div className="dropdown-footer">
-                <div className="logout" onClick={() => {
-                  onProfileDropdownToggle();
-                }}>
-                  Sign out
-                </div>
-              </div>
+      <nav className="navbar">
+        <div className="navbar-container">
+          {/* Logo Section */}
+          <div className="navbar-logo" onClick={() => navigate("/home")}>
+            <div className="logo-icon-wrapper">
+              <span className="logo-icon">🚀</span>
+              <span className="logo-icon-bg"></span>
             </div>
-          )}
+            <span className="logo-text">IdeaVault</span>
+            <span className="logo-badge">Beta</span>
+          </div>
+
+          {/* Search Bar - Desktop */}
+          <div className="navbar-search-desktop" ref={searchRef}>
+            <form onSubmit={handleSearch}>
+              <div className="search-input-wrapper">
+                <span className="search-icon">🔍</span>
+                <input
+                  type="text"
+                  placeholder="Search ideas, projects, or users..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="search-input"
+                />
+                {searchQuery && (
+                  <button 
+                    type="button" 
+                    className="search-clear"
+                    onClick={() => setSearchQuery("")}
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+
+          {/* Navigation Menu */}
+          <div className="navbar-menu">
+            {navItems.map((item) => (
+              <div
+                key={item.path}
+                className={`nav-item ${location.pathname === item.path ? "active" : ""}`}
+                onClick={() => navigate(item.path)}
+              >
+                <span className="nav-icon">{item.icon}</span>
+                <span className="nav-label">{item.label}</span>
+                {location.pathname === item.path && (
+                  <span className="nav-active-indicator"></span>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Right Section */}
+          <div className="navbar-right">
+            {/* Search Toggle - Mobile */}
+            <button 
+              className="search-toggle-mobile"
+              onClick={() => setShowSearch(!showSearch)}
+              aria-label="Search"
+            >
+              🔍
+            </button>
+
+            {/* Theme Toggle Button */}
+            <button 
+              className="theme-toggle" 
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            >
+              <div className="theme-toggle-inner">
+                <span className={`theme-icon ${darkMode ? "sun" : "moon"}`}>
+                  {darkMode ? "☀️" : "🌙"}
+                </span>
+              </div>
+            </button>
+
+            {/* Profile Icon Only */}
+            <div className="profile-container" ref={dropdownRef}>
+              <button 
+                className="profile-icon-btn" 
+                onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+                aria-label="Profile menu"
+              >
+                <div className="profile-avatar">
+                  {getInitials(user?.name)}
+                </div>
+              </button>
+
+              {showProfileDropdown && (
+                <div className="profile-dropdown">
+                  <div className="dropdown-header">
+                    <div className="dropdown-avatar">
+                      {getInitials(user?.name)}
+                    </div>
+                    <div className="dropdown-user-info">
+                      <h4>{user?.name || "Prasanna Kamireddi"}</h4>
+                      <p>{user?.email || "prasanna@gmail.com"}</p>
+                    </div>
+                  </div>
+
+                  <div className="dropdown-menu">
+                    <div className="dropdown-item" onClick={() => { navigate("/profile"); setShowProfileDropdown(false); }}>
+                      <span className="item-icon">👤</span>
+                      <span className="item-label">My Profile</span>
+                    </div>
+                    <div className="dropdown-item" onClick={() => { navigate("/dashboard"); setShowProfileDropdown(false); }}>
+                      <span className="item-icon">📊</span>
+                      <span className="item-label">Dashboard</span>
+                    </div>
+                    <div className="dropdown-item" onClick={() => { navigate("/settings"); setShowProfileDropdown(false); }}>
+                      <span className="item-icon">⚙️</span>
+                      <span className="item-label">Settings</span>
+                    </div>
+                    <div className="dropdown-divider"></div>
+                    <div className="dropdown-item logout" onClick={handleLogout}>
+                      <span className="item-icon">🚪</span>
+                      <span className="item-label">Sign Out</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
-    </nav>
+
+        {/* Mobile Search Bar */}
+        {showSearch && (
+          <div className="mobile-search">
+            <form onSubmit={handleSearch}>
+              <div className="mobile-search-wrapper">
+                <span className="search-icon">🔍</span>
+                <input
+                  type="text"
+                  placeholder="Search ideas, projects, or users..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="mobile-search-input"
+                  autoFocus
+                />
+                <button 
+                  type="button" 
+                  className="mobile-search-close"
+                  onClick={() => setShowSearch(false)}
+                >
+                  ✕
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </nav>
+    </>
   );
 };
 
